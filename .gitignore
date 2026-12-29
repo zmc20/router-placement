@@ -1,0 +1,39 @@
+# Local workspace, generated reports and temporary data
+.ai/
+.codex/
+.agents/
+.env
+.env.*
+.vscode/
+.idea/
+node_modules/
+coverage/
+test-results/
+playwright-report/
+tmp/
+*.log
+*.zip
+Thumbs.db
+.DS_Store
+
+# Keep personal floor plans, measurements and training data local.
+/核验/
+*.csv
+*.ndjson
+*.json
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.pdf
+*.html
+!/src/index.html
+!/路由器放哪儿 v1.0.html
+!/示例/三层住宅-原始摆放.json
+!/示例/三层住宅-建议摆放.json
+!/示例/三室一厅-摆放对比.png
+!/示例/可导入的户型图-12米乘8米.png
+!/示例/两层复式-二层对比.png
+!/示例/三层住宅-全屋叠层.png
+!/示例/浏览器实测-添加第二台路由器.png
+!/示例/浏览器实测-只给第二台选址.png

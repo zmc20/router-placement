@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>路由器放哪儿？ · 家庭无线覆盖实验室 1.0</title>
+<style>/* STYLES */</style>
+</head>
+<body>
+<header id="header">
+ <button class="brand" data-act="help" title="使用说明"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.5 15v10a2 2 0 0 0 2 2H25a2 2 0 0 0 2-2V15M3 15 14 5.5a3 3 0 0 1 4 0L29 15" stroke="white" stroke-width="2.4" stroke-linecap="round"/><path d="M10 16.5a9 9 0 0 1 12 0m-9 3a4.5 4.5 0 0 1 6 0" stroke="#affddb" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="22.5" r="1.45" fill="#affddb"/></svg></span><h1>路由器放哪儿<span>？</span></h1><span class="ver">1.0</span></button>
+ <div class="projectGroup"><button id="project" data-act="projects" title="查看示例，管理本地项目"><span id="projectName">我的家</span><i data-ic="chev"></i></button><button id="status" class="tiny" data-act="privacy" title="本地草稿和隐私选项">仅本地</button></div>
+ <div class="actions">
+  <button id="undo" data-act="undo" title="撤销 Ctrl+Z" class="bare" aria-label="撤销"><i data-ic="undo"></i></button>
+  <button id="redo" data-act="redo" title="重做 Ctrl+Y" class="bare" aria-label="重做"><i data-ic="redo"></i></button>
+  <span class="divider"></span>
+  <button data-act="openFiles" class="desktop"><i data-ic="import"></i>导入</button>
+  <button data-act="save" class="desktop"><i data-ic="save"></i>保存</button>
+  <button data-act="export" class="desktop"><i data-ic="export"></i>导出</button>
+  <button data-act="help" class="bare desktop" title="帮助与计算说明" aria-label="帮助"><i data-ic="help"></i></button>
+  <button data-act="files" class="bare mobile" aria-label="菜单"><i data-ic="menu"></i></button>
+  <button data-act="newphoto" class="primary" id="startPhoto" hidden><i data-ic="image"></i>上传平面图</button>
+  <button data-act="new" class="primary topNew" aria-label="新建户型"><i data-ic="plus"></i><span>新建户型</span></button>
+ </div>
+</header>
+<main>
+ <section class="workspace" aria-label="户型工作台">
+  <div id="floorBar"><div id="floorTabs" class="inline"></div><div id="smallFloors"></div><div class="mapActions"><div id="modes"></div><button id="autoPlace" class="primary" data-act="run"><i data-ic="search"></i>自动选址</button></div></div>
+  <div id="toolbar" role="toolbar" aria-label="绘制与放置工具"></div>
+  <div id="mapBox">
+   <canvas id="map" tabindex="0" aria-label="家庭无线覆盖图，可以点选墙、设备、常用位置和设施，使用滚轮缩放。"></canvas>
+   <div id="hint"></div>
+   <div id="draftTools" hidden></div>
+   <div id="tip" hidden></div>
+   <button id="layers" class="float" data-act="layers" title="图层与显示设置"><i data-ic="layers"></i>图层</button>
+   <div id="zoom" class="float inline"><button data-act="minus" title="缩小" aria-label="缩小"><i data-ic="minus"></i></button><button data-act="fit" title="完整显示户型" id="ratio">100%</button><button data-act="plus" title="放大" aria-label="放大"><i data-ic="plus"></i></button><span class="divider"></span><button data-act="fit" title="回到适合大小" aria-label="复位视图"><i data-ic="fit"></i></button></div>
+   <div id="compareSwitch" hidden></div>
+  </div>
+  <div id="legend"><div class="scale inline"><span>弱　−90</span><div id="ramp"><i id="tick"></i></div><span>−40 dBm　强</span></div><div id="floorSize"></div></div>
+ </section>
+ <aside id="sidebar">
+  <nav id="tabs" aria-label="侧边栏"><button data-act="tab:edit"><span>1</span> 户型</button><button data-act="tab:devices"><span>2</span> 设备</button><button data-act="tab:view"><span>3</span> 覆盖分析</button><button data-act="tab:data">实测</button></nav>
+  <div id="panel"></div><div id="footActions"></div>
+ </aside>
+</main>
+<div id="popup" hidden></div>
+<dialog id="dialog" aria-labelledby="dialogTitle"><div id="dialogBody"></div></dialog>
+<div id="toast" hidden role="status" aria-live="polite"></div>
+<input type="file" id="openProject" hidden accept=".json,application/json">
+<input type="file" id="openImage" hidden accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp">
+<input type="file" id="openData" hidden accept=".csv,text/csv">
+<noscript>请用允许 JavaScript 的现代浏览器直接打开文件。</noscript>
+<!-- JAVASCRIPT -->
+</body>
+</html>
