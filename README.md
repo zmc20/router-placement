@@ -1,16 +1,16 @@
 # 路由器放哪儿？ · v1.1
 
-An offline Wi-Fi planner for your home. Import a floor plan, compare router locations across floors and check predictions against your own signal readings. The interface is in Chinese.
+**[打开在线体验 · Try it live](https://zmc20.github.io/router-placement/)**　·　[English guide](README.en.md)　·　[下载 v1.1 离线包](https://github.com/zmc20/router-placement/archive/refs/tags/v1.1.zip)
 
-**v1.1 新增 [增强模拟](#可选的增强模拟)**。在「自动选址」旁打开开关，就能考虑门洞绕射和摆放偏差。实测可选，户型图和读数在本机处理。
+卧室信号弱，换个位置放路由器会有用吗？打开网页，点 **自动选址**，再切换 **原位置** 和 **方案 1** 看热力图。自带三室一厅示例，无需注册或上传图片。
 
-把家里的户型图放进浏览器，比较路由器放在客厅、书桌或电视柜时，卧室和书房的 Wi-Fi 信号会有什么变化。支持多楼层、第二台路由器和实测校准。
+Explore a Wi-Fi heatmap, compare router locations and try a second access point across floors. Click **自动选址** on the sample plan to start. The interface is in Chinese. [Follow the English walkthrough](README.en.md#try-the-sample).
 
-**下载后双击 [路由器放哪儿 v1.1.html](路由器放哪儿%20v1.1.html) 即可使用。** 在 GitHub 点 **Code → Download ZIP**，解压后用 Edge 或 Chrome 打开根目录里的这个文件。日常使用无需安装 Node.js 或启动服务器。
+[![自动选址演示。在内置三室一厅示例中，路由器移出客厅角落，预计达标面积从 72.5% 升到 95.2%。点击打开应用。](示例/placement.gif)](https://zmc20.github.io/router-placement/)
 
-![三室一厅的模拟对比图，主卧床头的估算信号从 −74 dBm 提升到 −57 dBm](示例/三室一厅-摆放对比.png)
+上图中，主卧床头的估算信号从 −74 dBm 变为 −55 dBm，全屋达标面积占比从 **72.5%** 升到 **95.2%**。这是 5 GHz、达标门槛 −67 dBm 下的示例模拟，实际效果需要现场复测。[查看静态对比图](示例/三室一厅-摆放对比.png)
 
-上图是内置示例。在 5 GHz、门槛 −67 dBm 的假设下，估算达标面积从 72.5% 提升到 95.2%。实际效果取决于墙体、设备和干扰等条件。
+**想离线使用？** 解压下载的 ZIP，用 Edge 或 Chrome 打开其中的 [路由器放哪儿 v1.1.html](路由器放哪儿%20v1.1.html)。只保留这个文件即可，无需安装 Node.js 或启动服务器。
 
 ## 用自己的户型试一下
 
