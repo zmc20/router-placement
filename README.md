@@ -1,8 +1,12 @@
-# 路由器放哪儿？
+# 路由器放哪儿？ · v1.1
+
+An offline Wi-Fi planner for your home. Import a floor plan, compare router locations across floors and check predictions against your own signal readings. The interface is in Chinese.
+
+**v1.1 新增 [增强模拟](#可选的增强模拟)**。在「自动选址」旁打开开关，就能考虑门洞绕射和摆放偏差。实测可选，户型图和读数在本机处理。
 
 把家里的户型图放进浏览器，比较路由器放在客厅、书桌或电视柜时，卧室和书房的 Wi-Fi 信号会有什么变化。支持多楼层、第二台路由器和实测校准。
 
-**下载后双击 [路由器放哪儿 v1.0.html](路由器放哪儿%20v1.0.html) 即可使用。** 在 GitHub 点 **Code → Download ZIP**，解压后用 Edge 或 Chrome 打开根目录里的这个文件。日常使用无需安装 Node.js 或启动服务器。
+**下载后双击 [路由器放哪儿 v1.1.html](路由器放哪儿%20v1.1.html) 即可使用。** 在 GitHub 点 **Code → Download ZIP**，解压后用 Edge 或 Chrome 打开根目录里的这个文件。日常使用无需安装 Node.js 或启动服务器。
 
 ![三室一厅的模拟对比图，主卧床头的估算信号从 −74 dBm 提升到 −57 dBm](示例/三室一厅-摆放对比.png)
 
@@ -17,6 +21,12 @@
 5. 点 **保存** 下载项目 JSON。下次打开网页后导入该文件即可继续编辑。
 
 户型识别和信号估算在本机完成。保存的项目可能含住宅底图、设备坐标和测量数据，分享前请检查。图上热力图估算的是信号强度，网速和漫游体验需要现场验证。
+
+### 可选的增强模拟
+
+打开地图上方「自动选址」旁的 **增强模拟**，直接点选址就能用。程序会估算信号绕过敞开门边的损耗，并把路由器在周围最多偏移 25 厘米后的表现计入排序。柜面窄时会自动缩短试移距离。点「查信号」还能看同一台设备在手边几个位置的预计信号范围。
+
+想用家里的信号校准，点 **实测 → 跟着测信号**。程序选点，你填手机上的 dBm 数字。挪机后可回到原测点复测。详见[实测方法](实测方法.md)。开关默认关闭，状态随项目保存，关闭不会删除读数。
 
 ## 进一步了解
 
@@ -37,6 +47,6 @@ node build.cjs --check
 node --test tests/*.cjs
 ```
 
-修改 `src/` 后运行 `node build.cjs` 重新生成离线网页，再运行上面的检查。可选的浏览器测试 `node tests/browser.js` 另需 Playwright 和 Chromium。
+修改 `src/` 后运行 `node build.cjs` 重新生成离线网页，再运行上面的检查。浏览器流程测试 `node tests/browser.js` 和引导测量测试 `node tests/guided-browser.js` 另需 Playwright 和 Chromium。
 
 仓库包含自制示例及应用运行所需的家具模型。第三方户型原图、训练样本和个人项目未纳入仓库。

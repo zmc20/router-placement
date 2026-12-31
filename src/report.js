@@ -76,8 +76,8 @@ const Report=(()=>{
   text(c,'坐标以各层画布左上角为原点，向右、向下为正。请核对安装点的供电、网线和摆放空间。',pad,bottom+45+lines*31,14,muted,500,'left');
   line(c,{x:pad,y:height-60},{x:W-pad,y:height-60},'#d7e3e6');
   const source=s.samples.some(r=>r.demo)?'含模拟读数':ctx.models.some(m=>m.use)?'含实测修正':'模型估算';
-  text(c,source+'  ·  达标率按面积估计，未模拟信道拥挤和实际网速，请现场复测。',pad,height-31,14,muted,500,'left');
-  text(c,'离线版  1.0',W-pad,height-31,14,muted,600,'right');
+  text(c,(s.enhanced?'增强模拟  ·  ':'')+source+'  ·  达标率按面积估计，未模拟信道拥挤和实际网速，请现场复测。',pad,height-31,14,muted,500,'left');
+  text(c,'离线版  1.1',W-pad,height-31,14,muted,600,'right');
   return out;
  }
  async function save(A,compare=false){
@@ -95,9 +95,9 @@ const Report=(()=>{
   const s=A.s,v=A.v,r=v.results,ctx=A.ctx,base=r?.base||{aps:s.aps,stats:E.stats(s,ctx)},next=r?.ranked[v.rindex],out=next||base;
   const {esc,tag,coord}=UI;
   const wrap=document.createElement('div');wrap.id='printout';
-  const title=(t,i)=>'<header><b>路由器放哪儿？　/　1.0</b><span>'+esc(s.name)+'　·　'+i+'</span></header><h2>'+esc(t)+'</h2>';
+  const title=(t,i)=>'<header><b>路由器放哪儿？　/　1.1</b><span>'+esc(s.name)+'　·　'+i+'</span></header><h2>'+esc(t)+'</h2>';
   const footer='<footer>基于简化传播模型与面积采样，不能替代现场勘测。设备坐标相对每层画布左上角，向右、向下为正。</footer>';
-  const info=s.band+' GHz　/　达标门槛 '+label(s.threshold)+' dBm　/　接收高 '+fmt(s.rx,2)+' m　/　距离指数 '+fmt(s.exponent,2)+'　/　'+(s.samples.some(q=>q.demo)?'模拟读数练习':ctx.models.some(q=>q.use)?'含实测修正':'未校准估算');
+  const info=(s.enhanced?'增强模拟　/　':'')+s.band+' GHz　/　达标门槛 '+label(s.threshold)+' dBm　/　接收高 '+fmt(s.rx,2)+' m　/　距离指数 '+fmt(s.exponent,2)+'　/　'+(s.samples.some(q=>q.demo)?'模拟读数练习':ctx.models.some(q=>q.use)?'含实测修正':'未校准估算');
   let page=0;
   const sheet=(name,html)=>{
    const p=document.createElement('article');p.innerHTML=title(name,++page)+html+footer;wrap.appendChild(p);return p;

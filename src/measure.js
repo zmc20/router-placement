@@ -80,8 +80,13 @@ const Measure=(()=>{
  // The target is the residual (observed RSSI minus the direct model). Regularisation and correction
  // bounds intentionally match the original single-storey model for singleton groups.
  const features=link=>[1,link.l,Math.min(3,link.wall/12)];
+ // Slot 2 is the original aggregate loss. Split models use slots 3–5 instead.
+ const wallTerm=link=>Math.min(3,(link.walls??Math.max(0,link.wall-(link.slab||0)-(link.items||0)))/12);
+ const splitFeatures=link=>[...features(link),wallTerm(link),Math.min(3,(link.slab||0)/12),Math.min(3,(link.items||0)/6)];
  function correction(link,beta){
   if(!beta)return 0;
+  if(beta.length===6)return clamp(beta[0]+beta[1]*link.l+beta[3]*wallTerm(link)+
+   beta[4]*Math.min(3,(link.slab||0)/12)+beta[5]*Math.min(3,(link.items||0)/6),-15,15);
   return clamp(beta[0]+beta[1]*link.l+beta[2]*Math.min(3,link.wall/12),-15,15);
  }
  // Upper triangle of X'WX, followed by X'Wy. Site weights sum to one, independent of repeat count.
@@ -110,30 +115,50 @@ const Measure=(()=>{
  }
  // For each point, repeated readings of a batch and transmitter setting are pooled separately.
  // If the AP moved, use each historical transmitter snapshot instead of today's position.
- function prepare(g,rs,direct){
+ function median(values){
+  const v=values.slice().sort((a,b)=>a-b);
+  return (v[(v.length-1)>>1]+v[v.length>>1])/2;
+ }
+ function prepare(g,rs,direct,enhanced){
   const conditions=new Map();
+  let repeatOutliers=0;
   for(const r of rs){
    const key=JSON.stringify([batchOf(r),zOf(r),...txKey(r.tx)]);
    if(!conditions.has(key))conditions.set(key,[]);
    const link=direct(r.tx,r);
    if(![link?.l,link?.wall,link?.raw].every(Number.isFinite))throw Error('测量位置无法计算。请检查发射设备和测点所在楼层。');
-   conditions.get(key).push({x:features(link),raw:link.raw,truth:r.value});
+   conditions.get(key).push({x:enhanced?splitFeatures(link):features(link),raw:link.raw,truth:r.value,tx:r.tx});
   }
-  const samples=[...conditions.values()].map(bin=>({
-   x:[0,1,2].map(j=>mean(bin.map(v=>v.x[j]))),
-   raw:mean(bin.map(v=>v.raw)),truth:mean(bin.map(v=>v.truth))
-  }));
+  const samples=[...conditions.values()].map(bin=>{
+   // Suppress isolated RSSI spikes only within one repeated training condition.
+   // Independent validation and the saved measurements remain unfiltered.
+   if(enhanced&&!g.holdout&&bin.length>=3){
+    const residuals=bin.map(v=>v.truth-v.raw),mid=median(residuals);
+    const band=Math.max(6,3*median(residuals.map(v=>abs(v-mid))));
+    const kept=bin.filter((_,j)=>abs(residuals[j]-mid)<=band);
+    repeatOutliers+=bin.length-kept.length;
+    bin=kept;
+   }
+   return {x:bin[0].x.map((_,j)=>mean(bin.map(v=>v.x[j]))),tx:bin[0].tx,
+    raw:mean(bin.map(v=>v.raw)),truth:mean(bin.map(v=>v.truth))};
+  });
   const point=g.count===rs.length?g:{...g,x:mean(rs.map(r=>r.x)),y:mean(rs.map(r=>r.y)),z:mean(rs.map(zOf))};
-  return {g:point,samples,info:contribution(samples),n:rs.length};
+  return {g:point,samples,info:contribution(samples),n:rs.length,repeatOutliers};
+ }
+ function predict(x,beta){
+  let y=0;
+  for(let j=0;j<beta.length;j++)y+=beta[j]*x[j];
+  return y;
  }
  function assess(unit,beta){
   const {g,samples,n}=unit;
-  const predictions=samples.map(r=>r.raw+(beta?clamp(r.x[0]*beta[0]+r.x[1]*beta[1]+r.x[2]*beta[2],-15,15):0));
+  const predictions=samples.map(r=>r.raw+(beta?clamp(predict(r.x,beta),-15,15):0));
   return {x:g.x,y:g.y,z:g.z,floor:g.floor,site:g.site,n,span:g.span,
    truth:mean(samples.map(r=>r.truth)),raw:mean(samples.map(r=>r.raw)),pred:mean(predictions),
    before:mean(samples.map(r=>abs(r.raw-r.truth))),after:mean(samples.map((r,i)=>abs(predictions[i]-r.truth)))};
  }
  function fit(s,ap,direct){
+  const enhanced=s.enhanced===true;
   const records=subset(s,ap),current=records.filter(r=>isCurrent(s,r));
   const wrongMix=current.some(r=>r.demo)&&current.some(r=>!r.demo);
   const clusters=groups(wrongMix?[]:current);
@@ -144,20 +169,16 @@ const Measure=(()=>{
    if(g.holdout){
     const separate=g.records.filter(r=>r.holdout);
     isolated+=g.count-separate.length;
-    test.push(prepare(g,separate,direct));
+    test.push(prepare(g,separate,direct,enhanced));
    }else{
     trainingCount+=g.count;
-    train.push(prepare(g,g.records,direct));
+    train.push(prepare(g,g.records,direct,enhanced));
    }
   }
   const m=train.length,holdoutCount=test.length,stale=records.length-current.length;
   const maxSpan=clusters.reduce((span,g)=>Math.max(span,g.span),0);
-  const total=Array(9).fill(0);
-  for(const u of train)for(let i=0;i<9;i++)total[i]+=u.info[i];
-  const beta=solve(total);
-  const held=m>=2?train.map(u=>assess(u,solve(total,u.info))):[];
-  const before=mean(held.map(r=>r.before)),after=mean(held.map(r=>r.after));
-  const eligible=m>=4&&after+.05<before;
+  const candidate=enhanced?enhancedFit(train):standardFit(train);
+  const {beta,eligible}=candidate;
   const use=!!s.learn&&eligible;
   // The holdout is evaluated only AFTER eligibility. Its values cannot select a model or a location.
   const validation=test.map(u=>assess(u,m>=4?beta:null));
@@ -167,11 +188,122 @@ const Measure=(()=>{
   const simulated=current.some(r=>r.demo);
   const reason=wrongMix?'模拟与真实记录混合，已暂停校准。':
    m<4?(m===0&&stale>0&&!current.length?'只有旧布局记录。请在当前布局补测。':'还需 '+(4-m)+' 个分散的训练地点。'):
+   !eligible&&candidate.txCheck?.after>candidate.txCheck?.before?'换位置检验误差变大，暂不修正。请核对摆放高度与连接设备。':
    !eligible?'留点误差未充分降低，沿用基础模型。':
    !s.learn?'校准通过，当前已手动关闭修正。':simulated?'模拟数据校准通过，仅供演示。':'留点验证通过，正在使用实测修正。';
-  return {beta,count:records.length,m,before,after,eligible,use,shifted,held,trainingCount,
+  return {...candidate,count:records.length,m,use,shifted,trainingCount,
    holdoutCount,holdoutBefore,holdoutAfter,holdoutApplied:use?holdoutAfter:holdoutBefore,
    validation,stale,isolated,wide,maxSpan,reason,wrongMix,simulated};
+ }
+
+ function standardFit(train){
+  const total=Array(9).fill(0);
+  for(const u of train)for(let i=0;i<9;i++)total[i]+=u.info[i];
+  const beta=solve(total);
+  const held=train.length>=2?train.map(u=>assess(u,solve(total,u.info))):[];
+  const before=mean(held.map(r=>r.before)),after=mean(held.map(r=>r.after));
+  return {beta,held,before,after,eligible:train.length>=4&&after+.05<before};
+ }
+
+ // Small, regularised Huber regressions. One vote per receiving site, then
+ // equal weight per condition. Refit entirely inside each fold, including
+ // the outlier weights. Never fit the total and its components together.
+ const models=[
+  {method:'bias',methodName:'整体偏差',cols:[0],minimum:4},
+  {method:'path',methodName:'距离与障碍',cols:[0,1,2],minimum:6},
+  {method:'split',methodName:'分项损耗',cols:[0,1,3,4,5],minimum:9}
+ ];
+ function robustFit(train,cols,skip=null){
+  const k=cols.length,beta=Array(k===5?6:3).fill(0);
+  const limit=[15,8,9,9,9,4.5]; // Never cancel an entire obstacle with a fitted slope.
+  // Ridge terms on slopes leave a constant, well-supported offset intact.
+  for(let pass=0;pass<5;pass++){
+   const a=Array.from({length:k},(_,i)=>{
+    const v=new Float64Array(k+1);if(i)v[i]=.55;return v;
+   });
+   for(const u of train){
+    if(u===skip)continue;
+    for(const r of u.samples){
+     const y=clamp(r.truth-r.raw,-24,24),x=r.x;
+     const weight=(pass?3/Math.max(3,abs(y-predict(x,beta))):1)/u.samples.length;
+     for(let i=0;i<k;i++){
+      const row=a[i],w=weight*x[cols[i]];
+      for(let j=i;j<k;j++)row[j]+=w*x[cols[j]];
+      row[k]+=w*y;
+     }
+    }
+   }
+   // Gaussian elimination of the positive definite, symmetric system.
+   for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){
+    const f=a[i][j]/a[i][i];
+    for(let h=j;h<=k;h++)a[j][h]-=f*a[i][h];
+   }
+   let change=0;
+   for(let i=k-1;i>=0;i--){
+    const idx=cols[i];
+    let y=a[i][k];
+    for(let j=i+1;j<k;j++)y-=a[i][j]*beta[cols[j]];
+    const value=clamp(y/a[i][i],-limit[idx],limit[idx]);
+    change=Math.max(change,abs(value-beta[idx]));
+    beta[idx]=value;
+   }
+   if(change<.0001)break;
+  }
+  return beta;
+ }
+ // A batch name is not a placement. Keep neighbouring transmitter snapshots
+ // together even if power, batch, orientation, or receiving location changes.
+ // Only training sites enter this cross-check. Returning to the same receiver
+ // with a different AP position is intentional here.
+ function placementFolds(train){
+  const records=train.flatMap(u=>u.samples.map(sample=>{
+   const {floor,x,y,z}=sample.tx;
+   return {floor,x,y,z,sample};
+  }));
+  const positions=groups(records);
+  if(positions.length<2)return [];
+  const folds=[];
+  for(const group of positions){
+   const held=new Set(group.records.map(r=>r.sample));
+   if(held.size<2)continue;
+   const omit=[],keep=[];
+   for(const u of train){
+    const a=[],b=[];
+    for(const row of u.samples)(held.has(row)?a:b).push(row);
+    if(a.length)omit.push({...u,samples:a});
+    if(b.length)keep.push({...u,samples:b});
+   }
+   if(omit.length>=2&&keep.length>=4)folds.push({omit,keep});
+  }
+  return folds;
+ }
+ function placementCheck(folds,cols){
+  if(folds.length<2)return null;
+  const results=folds.map(({omit,keep})=>{
+   const beta=robustFit(keep,cols),scores=omit.map(u=>assess(u,beta));
+   return {before:mean(scores.map(q=>q.before)),after:mean(scores.map(q=>q.after))};
+  });
+  return {count:results.length,before:mean(results.map(q=>q.before)),after:mean(results.map(q=>q.after))};
+ }
+ function enhancedFit(train){
+  const m=train.length,folds=m>=4?placementFolds(train):[];
+  let best=null;
+  for(const {method,methodName,cols,minimum} of models){
+   if(m<minimum&&best)break;
+   const held=m>=2?train.map(u=>assess(u,robustFit(train,cols,u))):[];
+   const before=mean(held.map(r=>r.before)),after=mean(held.map(r=>r.after));
+   const txCheck=placementCheck(folds,cols);
+   const eligible=m>=minimum&&before-after>=.5&&
+    held.filter(r=>r.after+EPS<r.before).length>=.6*m&&(!txCheck||txCheck.after<=txCheck.before);
+   // Prefer fewer free parameters unless the extra terms improve held-site
+   // MAE by at least another quarter dB. These are product thresholds.
+   if(!best||eligible&&!best.eligible||eligible===best.eligible&&after+.25<best.after){
+    const beta=m?robustFit(train,cols):[0,0,0];
+    best={beta,held,before,after,eligible,method,methodName,txCheck};
+   }
+  }
+  best.repeatOutliers=train.reduce((n,u)=>n+u.repeatOutliers,0);
+  return best;
  }
 
  // Physical comparisons are labelled, explicit and directional. CSV order has no temporal meaning.
@@ -180,6 +312,43 @@ const Measure=(()=>{
  }
  function batches(s,i){
   return [...new Set(observations(s,i).map(batchOf))].sort(cmp);
+ }
+ // Keep a walk at a new AP position in its own batch. Re-use eligible
+ // coordinates (including height and holdout designation), never RSSI.
+ // Do not infer dates from CSV order or merge conflicting transmitter settings.
+ function walkPlan(s,i,floor,batch,available=()=>true){
+  const ap=s.aps[i],records=observations(s,i),byName=new Map();
+  const current=r=>sameTx(ap,r.tx,1e-6);
+  for(const r of records){
+   if(!byName.has(batchOf(r)))byName.set(batchOf(r),[]);
+   byName.get(batchOf(r)).push(r);
+  }
+  if(byName.get(batch)?.some(r=>!current(r))){
+   let n=1;
+   while(byName.get('复测 '+n)?.some(r=>!current(r)))n++;
+   batch='复测 '+n;
+  }
+  const local=groups(records.filter(r=>r.floor===floor));
+  const sources=[];
+  for(const [name,rows] of byName){
+   if(current(rows[0])||rows.some(r=>!sameTx(rows[0].tx,r.tx,1e-6)))continue;
+   const points=[];
+   for(const g of local){
+    if(g.wide||g.vertical>=SITE_RADIUS-EPS||g.names.length>1||g.records.some(r=>batchOf(r)===batch))continue;
+    const r=g.records.find(r=>batchOf(r)===name);
+    if(!r||!available(r))continue;
+    if(g.records.some(q=>Math.hypot(q.x-r.x,q.y-r.y,zOf(q)-zOf(r))>=SITE_RADIUS-EPS))continue;
+    const p={floor,x:r.x,y:r.y,z:zOf(r)};
+    points.push({p,site:r.site||'',holdout:g.holdout});
+   }
+   if(points.length){
+    // Prefer up to four training and two independent sites on the first pass.
+    const train=points.filter(q=>!q.holdout),test=points.filter(q=>q.holdout);
+    sources.push({name,points:[...train.slice(0,4),...test.slice(0,2),...train.slice(4),...test.slice(2)].slice(0,6)});
+   }
+  }
+  sources.sort((a,b)=>b.points.length-a.points.length||cmp(a.name,b.name));
+  return {batch,sources};
  }
  function paired(s,i,from,to){
   const empty=reason=>({from,to,pairs:[],delta:null,uncertain:true,missing:0,ambiguous:0,spread:null,reason});
@@ -224,8 +393,77 @@ const Measure=(()=>{
    passBefore:pairs.filter(q=>q.before>=s.threshold).length,passAfter:pairs.filter(q=>q.after>=s.threshold).length};
  }
 
+ // A rectangular image can include dimension lines, white margins and
+ // recesses outside the dwelling. Prefer clear points surrounded by dense
+ // drawing strokes in many directions. Never change the user's floor shape.
+ function walkGrid(s,f,points,picture=null){
+  const R=geo();
+  const usable=points.filter(p=>p.floor===f.id&&R.freePosition(f,p,.3)&&
+   !s.aps.some(a=>a.floor===f.id&&planar(p,a)<.7)&&!f.items.some(t=>R.inRect(p,t)));
+  const clear=usable.filter(p=>!f.items.some(r=>Math.hypot(
+   p.x-clamp(p.x,r.x,r.x+r.w),p.y-clamp(p.y,r.y,r.y+r.h))<.18));
+  const grid=clear.length>=12?clear:usable;
+  if(!picture||!grid.length)return grid;
+  const {width:w,height:h,data}=picture,stride=w+1,ink=new Uint32Array(stride*(h+1));
+  const interior=grid.filter(p=>f.walls.every(q=>R.project(p,q.a,q.b).d>=.42));
+  function scan(cut,ratio){
+   for(let y=0;y<h;y++){
+    let row=0;
+    for(let x=0;x<w;x++){
+     const j=(y*w+x)*4;
+     // Mid-tone parquet and tinted floor fills can be as dark as a grey
+     // wall. Keep dark contours, discount saturated room backgrounds.
+     const r=data[j],g=data[j+1],b=data[j+2],chroma=Math.max(r,g,b)-Math.min(r,g,b);
+     if(data[j+3]>127&&r+2*g+b<cut-Math.min(150,2*chroma))row++;
+     ink[(y+1)*stride+x+1]=ink[y*stride+x+1]+row;
+    }
+   }
+   const scale=Math.min(w/f.w,h/f.h),d=Math.max(2,Math.round(.115*scale));
+   const dense=(x,y)=>{
+    const a=Math.max(0,x-d),b=Math.max(0,y-d),X=Math.min(w,x+d+1),Y=Math.min(h,y+d+1);
+    return ink[Y*stride+X]-ink[Y*stride+a]-ink[b*stride+X]+ink[b*stride+a]>ratio*(X-a)*(Y-b);
+   };
+   const directions=Array.from({length:16},(_,k)=>[d*Math.cos(k*Math.PI/8),d*Math.sin(k*Math.PI/8)]);
+   const enclosed=[];
+   for(const p of interior){
+    const x=Math.floor(p.x*w/f.w),y=Math.floor(p.y*h/f.h);
+    if(dense(x,y))continue;
+    let count=0,nearest=8;
+    for(const [dx,dy] of directions){
+     for(let k=1;;k++){
+      const u=Math.round(x+dx*k),v=Math.round(y+dy*k);
+      if(u<0||u>=w||v<0||v>=h)break;
+      if(dense(u,v)){
+       nearest=Math.min(nearest,k);
+       count++;break;
+      }
+     }
+     if(nearest===1)break;
+    }
+    if(nearest===1||count<14)continue;
+    // Use drawing clearance as a preference, not as a real-world dimension.
+    let space=Math.min(1,(nearest-2)*.18);
+    for(const t of f.items)space=Math.min(space,Math.hypot(
+     p.x-clamp(p.x,t.x,t.x+t.w),p.y-clamp(p.y,t.y,t.y+t.h))/.7);
+    enclosed.push({...p,space});
+   }
+   return enclosed;
+  }
+  const bold=scan(580,.29);
+  if(bold.length>=24)return bold;
+  const pale=scan(680,.27);
+  const enclosed=pale.length>bold.length?pale:bold;
+  return enclosed.length>=6?enclosed:interior.length>=12?interior:grid;
+ }
+
  // Prepare plausible, accessible sample positions once for live suggestions and the practice set.
  // No measured value from a holdout is used here.
+ function profile(link){
+  if(!Number.isFinite(link?.wall)||!Number.isFinite(link?.d))return '';
+  if(link.slab>0)return 'slab';
+  if(link.wall>=2)return 'blocked';
+  return link.d<3?'near':'clear';
+ }
  function prospects(s,i,candidates,powerFn,floorId){
   const R=geo(),a=s.aps[i];
   if(!a)return [];
@@ -239,29 +477,35 @@ const Measure=(()=>{
    const {f,span}=entry,p={floor,x:q.x,y:q.y,z:q.z??s.rx};
    if(!Number.isFinite(p.z)||p.z<.1||p.z>f.rise-.05+EPS)continue;
    if(!R.freePosition(f,p,.3)||a.floor===floor&&planar(p,a)<.7)continue;
-   if(f.items.some(item=>item.block&&item.height>=p.z&&R.inRect(p,item)))continue;
-   const db=powerFn(p);
+   if(f.items.some(item=>item.block&&(s.enhanced===true||item.height>=p.z)&&R.inRect(p,item)))continue;
+   const link=powerFn(p),db=typeof link==='number'?link:link?.value;
    if(!Number.isFinite(db))continue;
    const edge=Math.exp(-abs(db-s.threshold)/9);
-   points.push({p,db,edge,span,room:f.rooms.find(q=>R.inRect(p,q))});
+   points.push({p,db,edge,span,room:f.rooms.find(q=>R.inRect(p,q)),profile:profile(link),
+    space:s.enhanced===true&&Number.isFinite(q.space)?clamp(q.space,0,1):null});
   }
   return points;
  }
- function choose(points,records){
+ function choose(points,records,covered=null){
   const R=geo(),on=new Map();
   for(const r of records){if(!on.has(r.floor))on.set(r.floor,[]);on.get(r.floor).push(r)}
   let best=null,bestScore=-Infinity;
-  for(const {p,db,edge,span,room} of points){
+  for(const {p,db,edge,span,room,profile,space} of points){
    const used=on.get(p.floor)||[];
    let sep=Infinity;
    for(const r of used)sep=Math.min(sep,planar(p,r));
    if(sep<.55)continue;
    const untested=room&&!used.some(u=>R.inRect(u,room));
    const interest=untested?(.55+.45*room.weight/5):0;
-   const value=.44*Math.min(1,sep/span)+.33*edge+.16*interest+.07/(used.length+1);
+   // Compare a clear nearby reference with obstructed and longer links.
+   const fresh=profile&&covered&&!covered.has(profile);
+   const bonus=!fresh?0:profile==='near'?1.3:profile==='clear'?.45:.85;
+   const standing=space==null?0:.22*space+.24*Math.min(1,sep/2.4);
+   const value=.44*Math.min(1,sep/span)+.33*edge+.16*interest+.07/(used.length+1)+bonus+standing;
    if(value>bestScore+EPS||abs(value-bestScore)<=EPS&&best&&byReading(p,best)<0){
     bestScore=value;
-    const reason=!used.length?'本层还没有读数。':untested?'优先测尚未覆盖的房间。':
+    const reason=fresh?({near:'先在路由器附近少遮挡处取一个参考值。',blocked:'补测有墙或家具遮挡的位置。',clear:'补测较远、少遮挡的位置。',slab:'补测信号穿过楼板的位置。'})[profile]:
+     !used.length?'本层还没有读数。':untested?'优先测尚未覆盖的房间。':
      edge>.55?'接近达标门槛，适合检查临界区域。':'和已有测点相隔较远，能补充不同位置的读数。';
     best={...p,db,reason};
    }
@@ -270,7 +514,15 @@ const Measure=(()=>{
  }
  function suggest(s,i,candidates,powerFn,floorId=null){
   const records=subset(s,i).filter(r=>isCurrent(s,r)&&!r.demo);
-  return choose(prospects(s,i,candidates,powerFn,floorId),records);
+  const points=prospects(s,i,candidates,powerFn,floorId);
+  const covered=new Set();
+  if(s.enhanced===true&&points.some(q=>q.profile)){
+   for(const r of records){
+    if(r.holdout||r.tx&&!sameTx(r.tx,s.aps[i])||floorId!=null&&r.floor!==floorId)continue;
+    covered.add(profile(powerFn({x:r.x,y:r.y,z:zOf(r),floor:r.floor})));
+   }
+  }
+  return choose(points,records,s.enhanced===true?covered:null);
  }
 
  // Exercise the interface with deterministic, labelled synthetic RSSI. Pass the UNCALIBRATED
@@ -496,6 +748,6 @@ const Measure=(()=>{
   return {samples,added:rows.length,kept:prev.length,removed,warnings,records};
  }
  const parse=(s,text,opt={})=>importCSV(s,text,opt).records;
- return {fit,correction,sameTx,groups,batches,paired,suggest,practice,header,template,csv,importCSV,parse,merge,layoutKey};
+ return {fit,correction,sameTx,groups,batches,paired,walkPlan,walkGrid,suggest,practice,header,template,csv,importCSV,parse,merge,layoutKey};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Measure;

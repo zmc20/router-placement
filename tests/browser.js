@@ -4,7 +4,7 @@
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
 const {file,bundle}=require('../build.cjs');
-const home=require('../src/home'),layout=require('../src/layout'),measure=require('../src/measure'),rf=require('../src/engine');
+const home=require('../src/home'),layout=require('../src/layout'),measure=require('../src/measure'),rf=require('../src/engine'),search=require('../src/search');
 const art=path.resolve(process.env.WIFI_QA_DIR||fs.mkdtempSync(path.join(os.tmpdir(),'router-lab-check-')));
 fs.mkdirSync(art,{recursive:true});
 process.env.TMP=process.env.TEMP=art;
@@ -163,6 +163,81 @@ async function start(){
   await p.locator(sel('cancel')).click();out.metrics.cancel=Date.now()-t;
   await sleep(530);assert.match(await panel(),/全屋预测/);assert.doesNotMatch(await panel(),/前后比较/);
  });
+ await check('enhanced-probe',async({p,click,take,load,panel,save,checkWidth})=>{
+  const s=home.blank(12,8),f=s.floors[0];
+  Object.assign(s.aps[0],{x:1.5,y:4.89});
+  f.walls.push(home.wall({x:6,y:0},{x:6,y:8},'concrete',[{kind:'open',t:.5,width:.9}]));
+  s.targets=[home.target(f.id,10.5,4,'门边测试')];await load(s);
+  const toggle=p.locator('#enhanced');
+  assert.equal(await toggle.isChecked(),false);
+  await click('path:0');const classic=await panel();
+  assert.doesNotMatch(classic,/门边绕射/);
+  await toggle.check();await checkWidth();await take('enhanced-probe');
+  assert.match(await panel(),/门边绕射/);assert.match(await panel(),/周围 25 厘米/);
+  assert.match(await panel(),/门边测试/);
+  await toggle.uncheck();assert.equal(await panel(),classic);
+  await toggle.check();
+  const doc=home.validate(JSON.parse((await save()).toString()));
+  assert.deepEqual(doc,home.validate({...s,enhanced:true}));
+  await load(s);assert.equal(await toggle.isChecked(),false);
+  await load(doc);assert.ok(await toggle.isChecked());
+ },1366,728);
+ await check('enhanced-walk-and-search',async({p,click,take,wait,panel,save,val,load,checkWidth})=>{
+  const s=layout.preset('flat');s.enhanced=true;
+  const model=rf.setup(s),ap=s.aps[0],toggle=p.locator('#enhanced');
+  await toggle.check();await take('enhanced-switch');await click('guide');
+  // Simulate a known device bias without granting the app any access to phone sensors.
+  for(let j=0;j<6;j++){
+   const [x,y]=(await p.innerText('#guideWhere')).match(/[0-9.]+/g).slice(0,2).map(Number);
+   const raw=rf.power(model,ap,0,{x,y,floor:s.floors[0].id});
+   await val('guideDb1',Math.round(raw-5));
+   await p.locator('#confirm').click();
+  }
+  await p.locator('#guideMap').waitFor({state:'hidden'});
+  assert.match(await panel(),/修正已启用/);
+  assert.match(await panel(),/独立验证 2 处/);await take('enhanced-calibrated');
+  const doc=home.validate(JSON.parse((await save()).toString())),m=rf.setup(doc).models[0];
+  assert.equal(doc.enhanced,true);assert.equal(doc.samples.length,6);
+  assert.equal(m.m,4);assert.equal(m.holdoutCount,2);assert.ok(m.use&&m.holdoutApplied<1);
+  const expected=search.run(doc).ranked[0];
+  const workers=out.workers;await click('run');await wait('apply',15000);
+  assert.ok(out.workers>workers);assert.match(await panel(),/怎样判断稳定性/);
+  await take('enhanced-result');await checkWidth();
+  await click('original');await click('proposed');await click('apply');
+  const applied=home.validate(JSON.parse((await save()).toString()));
+  assert.deepEqual(applied.aps,expected.aps);
+  assert.deepEqual(applied.samples,doc.samples);
+  await toggle.uncheck();const off=home.validate(JSON.parse((await save()).toString()));
+  assert.deepEqual(off,home.validate({...applied,enhanced:false}));
+  await load(applied);assert.ok(await toggle.isChecked());
+  await click('tab:data');assert.match(await panel(),/移机前/);
+  await click('guide');const route=p.locator('[data-field="guideSource"]');
+  assert.equal(await route.inputValue(),'第一批');
+  await route.selectOption('');assert.match(await p.innerText('#guideWhere'),/换位置/);
+  await route.selectOption('第一批');assert.match(await p.innerText('#guideWhere'),/原地点复测/);
+  const n=await p.locator('#guideNav button').count();
+  const moved=rf.setup({...applied,samples:[]});
+  assert.ok(n>=4);await take('enhanced-repeat');
+  for(let j=0;j<n;j++){
+   const [x,y]=(await p.innerText('#guideWhere')).match(/[0-9.]+/g).slice(0,2).map(Number);
+   const prior=doc.samples.find(q=>Math.hypot(q.x-x,q.y-y)<.01);
+   assert.ok(prior);
+   const raw=rf.power(moved,applied.aps[0],0,prior);
+   await val('guideDb1',Math.round(raw-5));await val('guideDb2',Math.round(raw-5));
+   await p.locator('#confirm').click();
+  }
+  await p.locator('#guideMap').waitFor({state:'hidden'});
+  assert.match(await panel(),/换位置检验/);assert.match(await panel(),/个相同地点平均变化/);
+  const replay=home.validate(JSON.parse((await save()).toString()));
+  assert.equal(measure.paired(replay,0,'第一批','复测 1').pairs.length,n);
+  assert.equal(rf.setup(replay).models[0].holdoutCount,2);
+  for(const row of replay.samples.slice(6)){
+   const original=doc.samples.find(q=>q.site===row.site);
+   assert.equal(original.holdout,row.holdout);
+   assert.deepEqual([row.x,row.y,row.z],[original.x,original.y,original.z]);
+  }
+  out.metrics.calibration={before:m.holdoutBefore,after:m.holdoutApplied};
+ },1366,768);
  await check('image',async({p,take,click,save,by,wait,submit,val,cart,sleep})=>{
   const png=await p.evaluate(()=>{
    const cv=document.createElement('canvas');cv.width=900;cv.height=600;const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,900,600);
@@ -180,6 +255,7 @@ async function start(){
  });
  for(const mobile of [false,true]){
   await check('picture-to-router-'+(mobile?'phone':'desktop'),async({p,click,submit,wait,checkWidth,panel,take,cart,by,save})=>{
+   if(mobile)await p.locator('#enhanced').check();
    const png=await p.evaluate(()=>{
     const cv=document.createElement('canvas');cv.width=900;cv.height=600;
     const c=cv.getContext('2d');c.fillStyle='#fff';c.fillRect(0,0,900,600);
@@ -195,6 +271,11 @@ async function start(){
    assert.ok(await p.evaluate(()=>document.querySelector('#scaleStatus').getBoundingClientRect().bottom<=document.querySelector('.dFoot').getBoundingClientRect().top+1));
    await p.locator('#confirm').click();await p.locator('#tracePreview').waitFor();await checkWidth();await submit();assert.match(await panel(),/已标出/);
    assert.match(await p.innerText('#hint'),/主路由/);await take('pin-'+(mobile?'phone':'desktop'));
+   if(mobile){
+    assert.ok(await p.locator('#enhanced').isChecked());
+    await p.locator('#enhanced').uncheck();await p.locator('#enhanced').check();
+    assert.match(await panel(),/临时位置/);
+   }
    await click('pinLines','#toolbar');await click('pinLines','#toolbar');
    await cart(.60,.58);await checkWidth();
    assert.equal(await p.locator('#legend.noheat').count(),0);assert.match(await panel(),/在原图上试摆/);
@@ -212,6 +293,7 @@ async function start(){
    if(mobile)await click('files');
    const doc=home.validate(JSON.parse((await save()).toString()));
    assert.ok(doc.floors[0].walls.length>0);assert.equal(doc.aps.length,2);
+   assert.equal(!!doc.enhanced,mobile);
    assert.equal(doc.aps[1].type,mobile?'wired':'mesh');assert.deepEqual(doc.aps[0],pinned.aps[0]);
    await click('undo');assert.ok(await add.isVisible());
   },mobile?390:1366,mobile?844:768,mobile);

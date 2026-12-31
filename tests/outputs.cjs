@@ -35,7 +35,7 @@ test('6 层 8 设备叠层图列出每台设备坐标，长汉字与表情切分
  const {make,all}=surface();s.name='甲乙丙丁'.repeat(12);
  const out=Report.render(s,{mode:'stack',scale:1},make);
  assert.equal(out.width,1110);assert.equal(out.labels.filter(t=>/距左/.test(t)).length,8);
- assert.ok(all.every(q=>q.depth===0));assert.ok(out.labels.includes('离线版  1.0'));
+ assert.ok(all.every(q=>q.depth===0));assert.ok(out.labels.includes('离线版  1.1'));
  assert.equal(B.shorten('甲乙😀丙丁',4),'甲乙😀…');
 });
 test('横竖长条户型与空白项目导图可用，隐藏热力图后不误用图例',()=>{

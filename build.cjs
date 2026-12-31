@@ -14,7 +14,7 @@ function bundle(){
  const js=source.map((code,i)=>'<script id="mod-'+files[i]+'"'+(worker.includes(files[i])?' data-worker':'')+'>\n'+code+'\n</script>').join('\n');
  return read('index.html').replace('/* STYLES */',()=>read('styles.css')).replace('<!-- JAVASCRIPT -->',()=>js);
 }
-const file=path.join(__dirname,'路由器放哪儿 v1.0.html');
+const file=path.join(__dirname,'路由器放哪儿 v1.1.html');
 if(require.main===module){
  const html=bundle();
  if(process.argv.includes('--check')){

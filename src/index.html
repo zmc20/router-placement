@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>路由器放哪儿？ · 家庭无线覆盖实验室 1.0</title>
+<title>路由器放哪儿？ · 家庭无线覆盖实验室 1.1</title>
 <style>/* STYLES */</style>
 </head>
 <body>
 <header id="header">
- <button class="brand" data-act="help" title="使用说明"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.5 15v10a2 2 0 0 0 2 2H25a2 2 0 0 0 2-2V15M3 15 14 5.5a3 3 0 0 1 4 0L29 15" stroke="white" stroke-width="2.4" stroke-linecap="round"/><path d="M10 16.5a9 9 0 0 1 12 0m-9 3a4.5 4.5 0 0 1 6 0" stroke="#affddb" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="22.5" r="1.45" fill="#affddb"/></svg></span><h1>路由器放哪儿<span>？</span></h1><span class="ver">1.0</span></button>
+ <button class="brand" data-act="help" title="使用说明"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.5 15v10a2 2 0 0 0 2 2H25a2 2 0 0 0 2-2V15M3 15 14 5.5a3 3 0 0 1 4 0L29 15" stroke="white" stroke-width="2.4" stroke-linecap="round"/><path d="M10 16.5a9 9 0 0 1 12 0m-9 3a4.5 4.5 0 0 1 6 0" stroke="#affddb" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="22.5" r="1.45" fill="#affddb"/></svg></span><h1>路由器放哪儿<span>？</span></h1><span class="ver">1.1</span></button>
  <div class="projectGroup"><button id="project" data-act="projects" title="查看示例，管理本地项目"><span id="projectName">我的家</span><i data-ic="chev"></i></button><button id="status" class="tiny" data-act="privacy" title="本地草稿和隐私选项">仅本地</button></div>
  <div class="actions">
   <button id="undo" data-act="undo" title="撤销 Ctrl+Z" class="bare" aria-label="撤销"><i data-ic="undo"></i></button>
@@ -27,7 +27,15 @@
 </header>
 <main>
  <section class="workspace" aria-label="户型工作台">
-  <div id="floorBar"><div id="floorTabs" class="inline"></div><div id="smallFloors"></div><div class="mapActions"><div id="modes"></div><button id="autoPlace" class="primary" data-act="run"><i data-ic="search"></i>自动选址</button></div></div>
+  <div id="floorBar"><div id="floorTabs" class="inline"></div><div id="smallFloors"></div>
+   <div class="mapActions"><div id="modes"></div>
+    <label id="simSwitch" title="考虑敞开门洞的绕射和位置偏移，按需用手机实测校准">
+     <input type="checkbox" role="switch" id="enhanced" data-field="global.enhanced" aria-label="增强模拟">
+     <span>增强<span>模拟</span></span>
+    </label>
+    <button id="autoPlace" class="primary" data-act="run"><i data-ic="search"></i>自动选址</button>
+   </div>
+  </div>
   <div id="toolbar" role="toolbar" aria-label="绘制与放置工具"></div>
   <div id="mapBox">
    <canvas id="map" tabindex="0" aria-label="家庭无线覆盖图，可以点选墙、设备、常用位置和设施，使用滚轮缩放。"></canvas>

@@ -44,7 +44,7 @@ const Edit=(()=>{
   const t=H.clone(s),f=H.floorOf(t,v.floor),[scope,k]=key.split('.'),q=locate(t,f,v.sel);
   const kind=v.sel?.kind;
   if(scope==='global'){
-   if(!['name','band','threshold','exponent','rx','learn'].includes(k))throw Error('未识别的参数。');
+   if(!['name','band','threshold','exponent','rx','learn','enhanced'].includes(k))throw Error('未识别的参数。');
    t[k]=value;
   }else if(scope==='floor'){
    if(!['name','ox','oy','slab','slabLoss','rise','outer','opacity'].includes(k))throw Error('未识别的楼层参数。');

@@ -2,6 +2,7 @@
 const Blueprint=(()=>{
  const node=typeof module!=='undefined'&&module.exports;
  const R=node?require('./geometry.js'):G, F=node?require('./engine.js'):RF;
+ const M=node?require('./measure.js'):Measure;
  const Art=node?require('./fixture-art.js'):FixtureArt, {pt,dist,clamp,mix}=R;
  const font='"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif';
  const stops=[[-90,'#e77c74'],[-79,'#f5a579'],[-70,'#ffd782'],[-64,'#f2ed9f'],[-57,'#aae6b7'],[-49,'#64d9bb'],[-40,'#26b5a1']];
@@ -396,6 +397,7 @@ const Blueprint=(()=>{
    if(layers.data&&!opt.mini){
     s.samples.forEach((a,i)=>{
      if(a.floor!==f.id||a.ap!==aps[opt.dataAP||0]?.id||a.band!==s.band||a.revision!==s.revision)return;
+     if(s.enhanced&&!opt.history&&!M.sameTx(a.tx,aps[opt.dataAP||0],1e-6))return;
      const p=screen(a),col=a.demo?'#4055a6':a.holdout?'#81499a':'#103f55';
      circle(c,p,small?9:11,col,'white',active('samples',i)?3:1.5);
      text(c,label(a.value),p.x,p.y,small?9:10,'white',700);

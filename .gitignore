@@ -28,7 +28,7 @@ Thumbs.db
 *.pdf
 *.html
 !/src/index.html
-!/路由器放哪儿 v1.0.html
+!/路由器放哪儿 v1.1.html
 !/示例/三层住宅-原始摆放.json
 !/示例/三层住宅-建议摆放.json
 !/示例/三室一厅-摆放对比.png

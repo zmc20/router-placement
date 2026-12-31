@@ -150,6 +150,11 @@ const Insights=(()=>{
   if(!extra)return '只有移动方案可用。请先核对空闲插座和禁放区。';
   if(!move)return '未找到可用的移动方案。下面两种做法都保留现有设备的位置。';
   const a=move.score[0],b=extra.score[0],old=r.base.score[0],unit=percent(r.goal)?' 个百分点':' dB';
+  if(move.stability&&extra.stability){
+   const first=r.ranked[0];
+   return '综合所选指标、摆放限制和位置偏移的影响，优先考虑「'+strategy(first)+'」。'+
+    '图中数值按标记的位置计算。'+(first.route==='move'?'可先试用现有设备。':'加设备前请确认供电和回程。');
+  }
   if(r.placement==='balanced'&&r.ranked[0].route==='move'&&b-a>.05)
    return '增设的信号指标更高，移动组的摆放条件更好。可以切换方案查看原因。';
   if(r.placement==='balanced'&&move.penalty<r.base.penalty-1e-6&&Math.abs(a-old)<.05&&b-a<.05)
@@ -170,20 +175,49 @@ const Insights=(()=>{
   let best=0;
   for(const [i,q] of r.ranked.entries()){
    const t=q.sensitivity;
-   if(t?.count&&t.goal===r.goal&&t.low>r.ranked[best].sensitivity.low+1e-8)best=i;
+   if(t?.count&&t.goal===r.goal&&t.minStep===a.minStep&&t.maxStep===a.maxStep&&t.low>r.ranked[best].sensitivity.low+1e-8)best=i;
   }
   return r.ranked[best].sensitivity.low-a.low>=.05?best:-1;
  }
  const toleranceValue=(n,g)=>percent(g)?pct(n):fmt(n,1)+' dBm';
+ function trialDistance(t,unit=' cm'){
+  const min=t.minStep??t.delta??.25,max=t.maxStep??min;
+  return fmt(min*100)+(max>min?'～'+fmt(max*100):'')+unit;
+ }
+ function stabilitySummary(r,index){
+  const q=r.ranked[index],t=q.sensitivity,u=q.stability,g=r.goal;
+  if(!u)return '';
+  if(!u.txCount)return '设备周围没有合适的试移位置。先确认这里能否摆准。';
+  let msg=(t.minStep<t.delta?'受台面限制，':'')+'设备试移 '+trialDistance(t,' 厘米')+'，'+u.txCount+' 个可行方向和标记位置中，最低为 '+toleranceValue(t.low,g)+'。';
+  if(u.rxCount)msg+='常用点周围另测算了 '+u.rxCount+' 处。';
+  if(index===0&&!r.decision&&!r.extended){
+   const other=r.ranked.findIndex(c=>c.score[0]>q.score[0]+.05&&c.sensitivity?.count&&c.sensitivity.minStep===t.minStep&&
+    c.sensitivity.low<t.low-.05&&c.stability?.loss>u.loss+.05);
+   if(other>0){
+    const alt=r.ranked[other];
+    msg+='方案 '+(other+1)+' 在标记处更高，但试移后最低为 '+toleranceValue(alt.sensitivity.low,g)+'。';
+   }
+  }
+  return msg;
+ }
+ function stabilityNote(o,goal){
+  const t=o.stability;
+  if(!t)return '';
+  const unit=percent(goal)?' 个百分点':' dB';
+  return '在入围方案中，优先考虑摆偏后变化小的位置。'+
+   (o.sensitivity?.minStep!=null&&o.sensitivity.minStep<t.delta?'部分方向只能在同一台面上小幅试移，已保守计分。':'')+
+   (t.txCount<t.txTotal?'有 '+(t.txTotal-t.txCount)+' 个方向不宜摆放，排序时保守估计。':'')+
+   '本方案的稳定性扣分为 '+fmt(t.loss,2)+unit+'，只影响排序。图上显示标记位置的预测值。';
+ }
  function toleranceNote(o){
   const t=o?.sensitivity;
-  if(!t?.count)return '没有可行的 25 cm 试移位置，暂时无法判断摆放误差的影响。';
+  if(!t?.count)return '没有可行的试移位置，暂时无法判断摆放误差的影响。';
   const pos=t.weak,device=pos&&o.aps[pos.index];
   const dir=['右','右下','下','左下','左','左上','上','右上'];
-  let detail='每次只挪一台 25 cm，共试了 '+t.count+' 个可行变化。全屋达标率约 '+pct(t.min)+' ～ '+pct(t.max)+'。';
+  let detail='每次只挪一台 '+trialDistance(t)+'，共试了 '+t.count+' 个可行变化。全屋达标率约 '+pct(t.min)+' ～ '+pct(t.max)+'。';
   if(device&&value(o.stats,t.goal)-t.low>=.05)detail+='图中「'+device.name+'」向'+dir[pos.direction]+'挪时，所选指标降到 '+toleranceValue(t.low,t.goal)+'。';
   return detail;
  }
- return {toleranceBest,toleranceNote,toleranceValue,locate,strategy,advice,audit,pct,area,where,rank,tips,weakest,scenarios,directions,differs,names,value,unit,percent,change};
+ return {trialDistance,stabilitySummary,stabilityNote,toleranceBest,toleranceNote,toleranceValue,locate,strategy,advice,audit,pct,area,where,rank,tips,weakest,scenarios,directions,differs,names,value,unit,percent,change};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Insights;

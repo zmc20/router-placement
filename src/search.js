@@ -14,8 +14,8 @@ const PlanSearch=(()=>{
   if(goal==='floor')return [m.worstFloor,m.coverage,m.low,m.min];
   return [m.coverage,m.low,m.min,m.avg];
  }
- // Keep measured/estimated RF metrics in score. A separate, bounded preference
- // is used only when the application requests a practical ranking.
+ // Keep RF metrics in score. Placement and optional stability costs affect
+ // preference only, never the predicted readings or coverage.
  const primary=c=>c.preference??c.score[0];
  function cmp(a,b){
   // A reviewed shelf on a photo is actionable. Keep the unrestricted
@@ -88,23 +88,115 @@ const PlanSearch=(()=>{
   }
   return best;
  }
+ // Downside risk in units of the selected goal. Ignore gains and average the
+ // four largest drops so a single anomalous ray does not dictate the ranking.
+ // An untestable direction is not evidence for stability. For ranking only,
+ // use at least one unit or the worst observed drop for a missing direction.
+ function downside(drops){
+  const missing=Math.max(1,...drops);
+  while(drops.length<8)drops.push(missing);
+  drops.sort((a,b)=>b-a);
+  return (drops[0]+drops[1]+drops[2]+drops[3])/4;
+ }
  // Placement tolerance concerns the actual device, even when an outlet powers
  // it through a cable. Perturb just one unit at a time and retain physical limits.
  function sensitivity(s,ctx,choice,indices,fine,delta=.25,score=E.scorer(s,ctx,fine,16),goal='area',check=null){
   const {aps,stats}=choice;
   let min=stats.coverage,max=stats.coverage,worst=stats.min,count=0;
-  let low=metric(stats,goal)[0],high=low,weak=null;
-  for(const i of indices)for(let k=0;k<8;k++){
-   const p={...aps[i],x:aps[i].x+delta*Math.cos(k*Math.PI/4),y:aps[i].y+delta*Math.sin(k*Math.PI/4)};
-   if(!allowed(s,p,aps,i,check))continue;
-   const alt=aps.slice();alt[i]=p;
-   const m=score(alt);
-   min=Math.min(min,m.coverage);max=Math.max(max,m.coverage);worst=Math.min(worst,m.min);count++;
-   const value=metric(m,goal)[0];
-   if(value<low){low=value;weak={index:i,direction:k}}
-   high=Math.max(high,value);
+  const nominal=metric(stats,goal)[0];
+  let low=nominal,high=low,weak=null,txLoss=0,minStep=Infinity,maxStep=0;
+  for(const i of indices){
+   const drops=s.enhanced===true?[]:null;
+   const onSurface=drops&&review(s,aps[i],aps,i,check).support;
+   // A shelf can be narrower than the requested 25 cm. Use the largest
+   // legal step in each direction, on the same piece of furniture.
+   const shelf=onSurface&&H.floorOf(s,aps[i].floor).items.find(r=>
+    !r.block&&['tv','desk','workbench'].includes(r.kind)&&R.inRect(aps[i],r));
+   const steps=shelf?[delta,...[.15,.1,.05,.025].filter(d=>d<delta)]:[delta];
+   for(let k=0;k<8;k++){
+    let p,step;
+    for(const d of steps){
+     const q={...aps[i],x:aps[i].x+d*Math.cos(k*Math.PI/4),y:aps[i].y+d*Math.sin(k*Math.PI/4)};
+     if(shelf&&!R.inRect(q,shelf))continue;
+     const site=review(s,q,aps,i,check);
+     if(site.blocked||(onSurface&&!site.support))continue;
+     p=q;step=d;break;
+    }
+    if(!p)continue;
+    minStep=Math.min(step,minStep);maxStep=Math.max(step,maxStep);
+    const alt=aps.slice();alt[i]=p;
+    const m=score(alt);
+    min=Math.min(min,m.coverage);max=Math.max(max,m.coverage);worst=Math.min(worst,m.min);count++;
+    const value=metric(m,goal)[0];
+    if(value<low){low=value;weak={index:i,direction:k,...(drops?{step}:{})}}
+    high=Math.max(high,value);
+    // Don't give a tiny shelf an advantage over a fully tested location.
+    if(drops)drops.push(Math.max(0,nominal-value,delta>0?1-step/delta:0));
+   }
+   if(drops)txLoss=Math.max(txLoss,downside(drops));
   }
-  return {min,max,worst,count,delta,goal,low,high,weak};
+  return {min,max,worst,count,delta,goal,low,high,weak,...(s.enhanced===true?{txLoss,minStep:count?minStep:null,maxStep:count?maxStep:null}:{})};
+ }
+ // Sample within the same room. Do not cross a wall to include a reading
+ // from the opposite side, even where the endpoint itself is valid.
+ function neighbours(f,p,delta=.25){
+  const points=[];
+  for(let k=0;k<8;k++){
+   const q={...p,x:p.x+delta*Math.cos(k*Math.PI/4),y:p.y+delta*Math.sin(k*Math.PI/4)};
+   if(!R.freePosition(f,q,0)||!R.wallWithin(f.outline,p,q)||f.walls.some(w=>R.intersects(p,q,w.a,w.b)))continue;
+   points.push(q);
+  }
+  return points;
+ }
+ // Area, storey and room goals already integrate many receiver positions.
+ // For single and aggregate target goals also sample the immediate vicinity
+ // of each relevant terminal, preserving height, level and wireless backhaul.
+ function terminalRisk(s,ctx,c,goal,delta){
+  const single=goal.startsWith('point:')?Number(goal.slice(6)):-1;
+  let rxCount=0,rxLoss=0,weights=0;
+  if(single<0&&goal!=='target'&&goal!=='mean')return {rxCount,rxLoss};
+  for(const [i,p] of s.targets.entries()){
+   if(single>=0&&single!==i)continue;
+   const f=H.floorOf(s,p.floor),atPoint=c.stats.targets[i],drops=[];
+   for(const q of neighbours(f,p,delta)){
+    const value=E.at(ctx,c.aps,c.stats.backs,q);
+    drops.push(Math.max(0,atPoint-value));rxCount++;
+   }
+   const risk=downside(drops);
+   if(goal==='mean'){
+    const weight=p.weight??1;
+    rxLoss+=weight*risk;weights+=weight;
+   }else{
+    // A formerly strong target matters only if it falls below the weakest.
+    rxLoss=Math.max(rxLoss,c.score[0]-(atPoint-risk));
+   }
+  }
+  return {rxCount,rxLoss:weights?rxLoss/weights:rxLoss};
+ }
+ function stabilise(s,ctx,c,indices,fine,score,goal,check){
+  const delta=.25,t=sensitivity(s,ctx,c,indices,fine,delta,score,goal,check);
+  const {rxCount,rxLoss}=terminalRisk(s,ctx,c,goal,delta);
+  // Keep nominal scores for heat maps, exports and comparisons. These are
+  // separate stress tests, not independent losses on one signal path.
+  const loss=Math.min(3,.5*Math.max(t.txLoss,rxLoss));
+  c.stability={delta,txCount:t.count,txTotal:8*indices.length,txLoss:t.txLoss,rxCount,rxLoss,loss};
+  c.sensitivity=t;
+  c.preference-=loss;
+ }
+ function finalists(order,indices,quick,original){
+  // Bound full-grid perturbation work as device count grows. Always include
+  // the leading separated alternatives, the signal leader and any legal
+  // baseline; no off-grid point is installed or added to the site list.
+  const budget=Math.max(5,Math.min(16,Math.floor((quick?10:20)/indices.length)));
+  if(order.length<=budget)return order;
+  const choices=new Set(keep(order,3,.85));
+  choices.add(order.reduce((a,b)=>a.score[0]>=b.score[0]?a:b));
+  if(original)choices.add(original);
+  for(const c of order){
+   if(choices.size>=budget)break;
+   choices.add(c);
+  }
+  return order.filter(c=>choices.has(c));
  }
  // Tracing can leave a doorway as two separate walls. Look for facing ends
  // along one line, allowing up to 8 cm of lateral error in the drawing.
@@ -353,7 +445,7 @@ const PlanSearch=(()=>{
       for(const c of keep(trials,quick?1:3,.45))refine(trials,k,c,1/3);
      }
      const best=keep(trials,Math.max(4,Math.round((multi?12:18)*scale)),only?.001:.28);
-     if(preferSurface){
+     if(preferSurface||s.enhanced===true){
       const signal=trials.reduce((a,b)=>a.score[0]>=b.score[0]?a:b);
       if(!best.includes(signal))best.push(signal);
      }
@@ -369,14 +461,27 @@ const PlanSearch=(()=>{
    }
    if(multi)exchange(current);
   }
-  const order=Array.from(precise.values()).sort(cmp);
+  let order=Array.from(precise.values()).sort(cmp);
   if(!order.length)noSites();
+  if(s.enhanced===true){
+   const original=validCurrent?precise.get(signature(initial)):null;
+   order=finalists(order,indices,quick,original);
+   for(const c of order){
+    c.stats=exact(c.aps);
+    stabilise(s,ctx,c,indices,fine,exact,goal,check);
+   }
+   order.sort(cmp);
+   if(original){
+    base.stability=original.stability;
+    base.preference=original.preference;
+   }
+  }
   const limit=adding?1:3,ranked=keep(order,limit,only?.05:.85);
   if(ranked.length<limit)for(const c of order){
    if(ranked.length>=limit)break;
    if(!ranked.includes(c))ranked.push(c);
   }
-  if(preferSurface&&limit>1&&ranked.length){
+  if((preferSurface||s.enhanced===true)&&limit>1&&ranked.length){
    const signal=order.reduce((a,b)=>a.score[0]>=b.score[0]?a:b);
    if(signal.score[0]>ranked[0].score[0]+.05&&!ranked.includes(signal))
     ranked[ranked.length-1]=signal;
@@ -384,7 +489,7 @@ const PlanSearch=(()=>{
   ranked.sort(cmp);
   for(const c of ranked){
    c.stats=full(c.aps);
-   c.sensitivity=sensitivity(s,ctx,c,indices,fine,.25,exact,goal,check);
+   if(!c.sensitivity)c.sensitivity=sensitivity(s,ctx,c,indices,fine,.25,exact,goal,check);
   }
   progress(checks);
   return {ranked,base,checks,goal,only,preferSurface,...(sites?{sites}:{}),indices,placement,step:Math.max(...sizes.values()),validCurrent,
@@ -414,7 +519,7 @@ const PlanSearch=(()=>{
   const check=prepareSites(s),rank=ranking(s,goal,first.placement,check,s.aps.length,first.preferSurface);
   const ctx=E.setup(s),stats=E.stats(s,ctx),base=rank({aps:s.aps,stats,score:metric(stats,goal)});
   const sites=ranked.map(c=>c.aps[index]);
-  if(!exhaustive&&!same(sites[0],sites[1])){
+  if((!exhaustive||s.enhanced===true)&&!same(sites[0],sites[1])){
    // Re-score both finalists at the other one's site. Otherwise coarse-grid
    // pruning could make a backhaul-limited device appear to beat a wired one
    // with identical radio settings purely by missing that location.
@@ -422,8 +527,9 @@ const PlanSearch=(()=>{
    for(let i=0;i<2;i++){
     const aps=[...s.aps,move(sites[i],sites[1-i])],stats=score(aps);
     const alt=rank({aps,stats,score:metric(stats,goal)});
+    if(s.enhanced===true)stabilise(s,ctx,alt,[index],fine,score,goal,check);
     if(cmp(alt,ranked[i])<0){
-     alt.sensitivity=sensitivity(s,ctx,alt,[index],fine,.25,score,goal,check);
+     if(!alt.sensitivity)alt.sensitivity=sensitivity(s,ctx,alt,[index],fine,.25,score,goal,check);
      ranked[i]=alt;
     }
     checks++;precise++;
@@ -468,6 +574,6 @@ const PlanSearch=(()=>{
   return {...first,extended:false,decision:true,ranked,checks,precise,unavailable,
    indices:ranked[0].indices,validCurrent:ranked[0].validCurrent,exhaustive:ranked.every(q=>q.exhaustive)};
  }
- return {metric,run,extend,decide,allowed,review,sensitivity};
+ return {metric,run,extend,decide,allowed,review,sensitivity,neighbours};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=PlanSearch;

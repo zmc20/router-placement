@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>路由器放哪儿？ · 家庭无线覆盖实验室 1.0</title>
+<title>路由器放哪儿？ · 家庭无线覆盖实验室 1.1</title>
 <style>*{box-sizing:border-box}
 :root{--ink:#192f38;--muted:#64767e;--line:#e1e8e9;--light:#f3f6f7;--green:#087b69;--teal:#0c8875;--pale:#e4f5ef;--blue:#1665d8;--shadow:0 6px 24px #1c3b4510,0 1px 3px #1c3b4510;--side:364px;--bar:70px}
 html,body{margin:0;color:var(--ink);background:white;font:14px/1.55 "Segoe UI","PingFang SC","Microsoft YaHei UI","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
@@ -75,6 +75,8 @@ aside{min-width:0;min-height:0;display:flex;flex-direction:column;border-left:1p
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .check{gap:8px;cursor:pointer;line-height:1.5;font-size:13px}
+.simOption{margin-top:8px;padding:10px 12px;border-radius:12px;background:#edf8f4}
+.simOption .hint{margin-top:3px}.simOption .link{padding:4px 0 4px 6px}
 .seg{display:flex;gap:3px;padding:4px;border-radius:10px;background:#f0f4f5}
 .seg button{flex:1;padding:7px 4px;color:#556874;line-height:1.35;font-size:13px;gap:4px;font-weight:500}
 .seg button.on{color:var(--green);font-weight:600;background:white;box-shadow:0 1px 4px #1f393d1a}
@@ -266,6 +268,16 @@ fieldset{min-width:0;padding:0;margin:0;border:0}
 }
 
 .mapActions{display:flex;gap:12px;align-items:center;flex:none}
+#simSwitch{display:inline-flex;align-items:center;gap:7px;cursor:pointer;min-height:32px;white-space:nowrap;color:#415b65;font-size:13px}
+#simSwitch input{appearance:none;width:31px;height:18px;border-radius:16px;background:#81939b;cursor:pointer;position:relative}
+#simSwitch input:before{content:"";position:absolute;left:3px;top:3px;border-radius:50%;width:12px;height:12px;background:white}
+#simSwitch input:checked{background:var(--green)}
+#simSwitch input:checked:before{left:16px}
+#simSwitch input:checked+span{font-weight:600;color:var(--green)}
+#simSwitch input:disabled{opacity:.6;cursor:default}
+@media(max-width:760px){#simSwitch{gap:4px;font-size:12px;margin:0 2px}}
+@media(max-width:369px){#simSwitch span span{display:none}}
+@media(forced-colors:active){#simSwitch input{appearance:auto}#simSwitch input:before{display:none}}
 #autoPlace{padding:8px 16px;font-size:13px;line-height:20px;border-radius:9px}
 #tabs button span{display:inline-grid;place-content:center;color:#556e73;background:#edf2f3;width:18px;height:18px;border-radius:50%;font-size:11px;font-weight:600}
 #tabs .on span{color:white;background:var(--green)}
@@ -322,6 +334,11 @@ button.wrapText{white-space:normal;overflow-wrap:anywhere}
 @media(max-height:540px) and (min-width:761px){
  #footActions{max-height:42dvh;overflow-y:auto}
  .section{padding:10px 14px}
+}
+@media(max-width:369px){
+ #smallFloors .floorPicker{font-size:12px;padding:6px 4px;gap:1px}
+ #smallFloors .icononly{padding:5px 3px}
+ #modes button{padding:4px 5px}
 }
 
 #toolbar button.addRouter{color:#046657;border-color:#abdcd0;background:#effaf7;font-weight:600}
@@ -418,7 +435,7 @@ button.wrapText{white-space:normal;overflow-wrap:anywhere}
 </head>
 <body>
 <header id="header">
- <button class="brand" data-act="help" title="使用说明"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.5 15v10a2 2 0 0 0 2 2H25a2 2 0 0 0 2-2V15M3 15 14 5.5a3 3 0 0 1 4 0L29 15" stroke="white" stroke-width="2.4" stroke-linecap="round"/><path d="M10 16.5a9 9 0 0 1 12 0m-9 3a4.5 4.5 0 0 1 6 0" stroke="#affddb" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="22.5" r="1.45" fill="#affddb"/></svg></span><h1>路由器放哪儿<span>？</span></h1><span class="ver">1.0</span></button>
+ <button class="brand" data-act="help" title="使用说明"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4.5 15v10a2 2 0 0 0 2 2H25a2 2 0 0 0 2-2V15M3 15 14 5.5a3 3 0 0 1 4 0L29 15" stroke="white" stroke-width="2.4" stroke-linecap="round"/><path d="M10 16.5a9 9 0 0 1 12 0m-9 3a4.5 4.5 0 0 1 6 0" stroke="#affddb" stroke-width="2" stroke-linecap="round"/><circle cx="16" cy="22.5" r="1.45" fill="#affddb"/></svg></span><h1>路由器放哪儿<span>？</span></h1><span class="ver">1.1</span></button>
  <div class="projectGroup"><button id="project" data-act="projects" title="查看示例，管理本地项目"><span id="projectName">我的家</span><i data-ic="chev"></i></button><button id="status" class="tiny" data-act="privacy" title="本地草稿和隐私选项">仅本地</button></div>
  <div class="actions">
   <button id="undo" data-act="undo" title="撤销 Ctrl+Z" class="bare" aria-label="撤销"><i data-ic="undo"></i></button>
@@ -435,7 +452,15 @@ button.wrapText{white-space:normal;overflow-wrap:anywhere}
 </header>
 <main>
  <section class="workspace" aria-label="户型工作台">
-  <div id="floorBar"><div id="floorTabs" class="inline"></div><div id="smallFloors"></div><div class="mapActions"><div id="modes"></div><button id="autoPlace" class="primary" data-act="run"><i data-ic="search"></i>自动选址</button></div></div>
+  <div id="floorBar"><div id="floorTabs" class="inline"></div><div id="smallFloors"></div>
+   <div class="mapActions"><div id="modes"></div>
+    <label id="simSwitch" title="考虑敞开门洞的绕射和位置偏移，按需用手机实测校准">
+     <input type="checkbox" role="switch" id="enhanced" data-field="global.enhanced" aria-label="增强模拟">
+     <span>增强<span>模拟</span></span>
+    </label>
+    <button id="autoPlace" class="primary" data-act="run"><i data-ic="search"></i>自动选址</button>
+   </div>
+  </div>
   <div id="toolbar" role="toolbar" aria-label="绘制与放置工具"></div>
   <div id="mapBox">
    <canvas id="map" tabindex="0" aria-label="家庭无线覆盖图，可以点选墙、设备、常用位置和设施，使用滚轮缩放。"></canvas>
@@ -832,7 +857,8 @@ const Home=(()=>{
  function validate(obj,options={}){
   if(!obj||typeof obj!=='object'||obj.version!==2)fail('请选择本工具导出的户型项目文件。');
   const s={version:2,name:safe(obj.name,'项目名称',48),band:pick(obj.band,R.bands,'工作频段'),threshold:num(obj.threshold,-90,-40,'达标门槛'),
-    exponent:num(obj.exponent,1.5,4,'距离系数'),learn:flag(obj.learn,true),rx:num(obj.rx??1.1,.1,7.95,'接收高度'),revision:rev(obj.revision??1)};
+    exponent:num(obj.exponent,1.5,4,'距离系数'),learn:flag(obj.learn,true),...(flag(obj.enhanced)?{enhanced:true}:{}),
+    rx:num(obj.rx??1.1,.1,7.95,'接收高度'),revision:rev(obj.revision??1)};
   if(s.revision===0)fail('当前户型修订号必须从 1 开始。');
   let chars=0;
   s.floors=list(obj.floors,limits.floors,'楼层').map((q,i)=>{
@@ -997,8 +1023,13 @@ const Measure=(()=>{
  // The target is the residual (observed RSSI minus the direct model). Regularisation and correction
  // bounds intentionally match the original single-storey model for singleton groups.
  const features=link=>[1,link.l,Math.min(3,link.wall/12)];
+ // Slot 2 is the original aggregate loss. Split models use slots 3–5 instead.
+ const wallTerm=link=>Math.min(3,(link.walls??Math.max(0,link.wall-(link.slab||0)-(link.items||0)))/12);
+ const splitFeatures=link=>[...features(link),wallTerm(link),Math.min(3,(link.slab||0)/12),Math.min(3,(link.items||0)/6)];
  function correction(link,beta){
   if(!beta)return 0;
+  if(beta.length===6)return clamp(beta[0]+beta[1]*link.l+beta[3]*wallTerm(link)+
+   beta[4]*Math.min(3,(link.slab||0)/12)+beta[5]*Math.min(3,(link.items||0)/6),-15,15);
   return clamp(beta[0]+beta[1]*link.l+beta[2]*Math.min(3,link.wall/12),-15,15);
  }
  // Upper triangle of X'WX, followed by X'Wy. Site weights sum to one, independent of repeat count.
@@ -1027,30 +1058,50 @@ const Measure=(()=>{
  }
  // For each point, repeated readings of a batch and transmitter setting are pooled separately.
  // If the AP moved, use each historical transmitter snapshot instead of today's position.
- function prepare(g,rs,direct){
+ function median(values){
+  const v=values.slice().sort((a,b)=>a-b);
+  return (v[(v.length-1)>>1]+v[v.length>>1])/2;
+ }
+ function prepare(g,rs,direct,enhanced){
   const conditions=new Map();
+  let repeatOutliers=0;
   for(const r of rs){
    const key=JSON.stringify([batchOf(r),zOf(r),...txKey(r.tx)]);
    if(!conditions.has(key))conditions.set(key,[]);
    const link=direct(r.tx,r);
    if(![link?.l,link?.wall,link?.raw].every(Number.isFinite))throw Error('测量位置无法计算。请检查发射设备和测点所在楼层。');
-   conditions.get(key).push({x:features(link),raw:link.raw,truth:r.value});
+   conditions.get(key).push({x:enhanced?splitFeatures(link):features(link),raw:link.raw,truth:r.value,tx:r.tx});
   }
-  const samples=[...conditions.values()].map(bin=>({
-   x:[0,1,2].map(j=>mean(bin.map(v=>v.x[j]))),
-   raw:mean(bin.map(v=>v.raw)),truth:mean(bin.map(v=>v.truth))
-  }));
+  const samples=[...conditions.values()].map(bin=>{
+   // Suppress isolated RSSI spikes only within one repeated training condition.
+   // Independent validation and the saved measurements remain unfiltered.
+   if(enhanced&&!g.holdout&&bin.length>=3){
+    const residuals=bin.map(v=>v.truth-v.raw),mid=median(residuals);
+    const band=Math.max(6,3*median(residuals.map(v=>abs(v-mid))));
+    const kept=bin.filter((_,j)=>abs(residuals[j]-mid)<=band);
+    repeatOutliers+=bin.length-kept.length;
+    bin=kept;
+   }
+   return {x:bin[0].x.map((_,j)=>mean(bin.map(v=>v.x[j]))),tx:bin[0].tx,
+    raw:mean(bin.map(v=>v.raw)),truth:mean(bin.map(v=>v.truth))};
+  });
   const point=g.count===rs.length?g:{...g,x:mean(rs.map(r=>r.x)),y:mean(rs.map(r=>r.y)),z:mean(rs.map(zOf))};
-  return {g:point,samples,info:contribution(samples),n:rs.length};
+  return {g:point,samples,info:contribution(samples),n:rs.length,repeatOutliers};
+ }
+ function predict(x,beta){
+  let y=0;
+  for(let j=0;j<beta.length;j++)y+=beta[j]*x[j];
+  return y;
  }
  function assess(unit,beta){
   const {g,samples,n}=unit;
-  const predictions=samples.map(r=>r.raw+(beta?clamp(r.x[0]*beta[0]+r.x[1]*beta[1]+r.x[2]*beta[2],-15,15):0));
+  const predictions=samples.map(r=>r.raw+(beta?clamp(predict(r.x,beta),-15,15):0));
   return {x:g.x,y:g.y,z:g.z,floor:g.floor,site:g.site,n,span:g.span,
    truth:mean(samples.map(r=>r.truth)),raw:mean(samples.map(r=>r.raw)),pred:mean(predictions),
    before:mean(samples.map(r=>abs(r.raw-r.truth))),after:mean(samples.map((r,i)=>abs(predictions[i]-r.truth)))};
  }
  function fit(s,ap,direct){
+  const enhanced=s.enhanced===true;
   const records=subset(s,ap),current=records.filter(r=>isCurrent(s,r));
   const wrongMix=current.some(r=>r.demo)&&current.some(r=>!r.demo);
   const clusters=groups(wrongMix?[]:current);
@@ -1061,20 +1112,16 @@ const Measure=(()=>{
    if(g.holdout){
     const separate=g.records.filter(r=>r.holdout);
     isolated+=g.count-separate.length;
-    test.push(prepare(g,separate,direct));
+    test.push(prepare(g,separate,direct,enhanced));
    }else{
     trainingCount+=g.count;
-    train.push(prepare(g,g.records,direct));
+    train.push(prepare(g,g.records,direct,enhanced));
    }
   }
   const m=train.length,holdoutCount=test.length,stale=records.length-current.length;
   const maxSpan=clusters.reduce((span,g)=>Math.max(span,g.span),0);
-  const total=Array(9).fill(0);
-  for(const u of train)for(let i=0;i<9;i++)total[i]+=u.info[i];
-  const beta=solve(total);
-  const held=m>=2?train.map(u=>assess(u,solve(total,u.info))):[];
-  const before=mean(held.map(r=>r.before)),after=mean(held.map(r=>r.after));
-  const eligible=m>=4&&after+.05<before;
+  const candidate=enhanced?enhancedFit(train):standardFit(train);
+  const {beta,eligible}=candidate;
   const use=!!s.learn&&eligible;
   // The holdout is evaluated only AFTER eligibility. Its values cannot select a model or a location.
   const validation=test.map(u=>assess(u,m>=4?beta:null));
@@ -1084,11 +1131,122 @@ const Measure=(()=>{
   const simulated=current.some(r=>r.demo);
   const reason=wrongMix?'模拟与真实记录混合，已暂停校准。':
    m<4?(m===0&&stale>0&&!current.length?'只有旧布局记录。请在当前布局补测。':'还需 '+(4-m)+' 个分散的训练地点。'):
+   !eligible&&candidate.txCheck?.after>candidate.txCheck?.before?'换位置检验误差变大，暂不修正。请核对摆放高度与连接设备。':
    !eligible?'留点误差未充分降低，沿用基础模型。':
    !s.learn?'校准通过，当前已手动关闭修正。':simulated?'模拟数据校准通过，仅供演示。':'留点验证通过，正在使用实测修正。';
-  return {beta,count:records.length,m,before,after,eligible,use,shifted,held,trainingCount,
+  return {...candidate,count:records.length,m,use,shifted,trainingCount,
    holdoutCount,holdoutBefore,holdoutAfter,holdoutApplied:use?holdoutAfter:holdoutBefore,
    validation,stale,isolated,wide,maxSpan,reason,wrongMix,simulated};
+ }
+
+ function standardFit(train){
+  const total=Array(9).fill(0);
+  for(const u of train)for(let i=0;i<9;i++)total[i]+=u.info[i];
+  const beta=solve(total);
+  const held=train.length>=2?train.map(u=>assess(u,solve(total,u.info))):[];
+  const before=mean(held.map(r=>r.before)),after=mean(held.map(r=>r.after));
+  return {beta,held,before,after,eligible:train.length>=4&&after+.05<before};
+ }
+
+ // Small, regularised Huber regressions. One vote per receiving site, then
+ // equal weight per condition. Refit entirely inside each fold, including
+ // the outlier weights. Never fit the total and its components together.
+ const models=[
+  {method:'bias',methodName:'整体偏差',cols:[0],minimum:4},
+  {method:'path',methodName:'距离与障碍',cols:[0,1,2],minimum:6},
+  {method:'split',methodName:'分项损耗',cols:[0,1,3,4,5],minimum:9}
+ ];
+ function robustFit(train,cols,skip=null){
+  const k=cols.length,beta=Array(k===5?6:3).fill(0);
+  const limit=[15,8,9,9,9,4.5]; // Never cancel an entire obstacle with a fitted slope.
+  // Ridge terms on slopes leave a constant, well-supported offset intact.
+  for(let pass=0;pass<5;pass++){
+   const a=Array.from({length:k},(_,i)=>{
+    const v=new Float64Array(k+1);if(i)v[i]=.55;return v;
+   });
+   for(const u of train){
+    if(u===skip)continue;
+    for(const r of u.samples){
+     const y=clamp(r.truth-r.raw,-24,24),x=r.x;
+     const weight=(pass?3/Math.max(3,abs(y-predict(x,beta))):1)/u.samples.length;
+     for(let i=0;i<k;i++){
+      const row=a[i],w=weight*x[cols[i]];
+      for(let j=i;j<k;j++)row[j]+=w*x[cols[j]];
+      row[k]+=w*y;
+     }
+    }
+   }
+   // Gaussian elimination of the positive definite, symmetric system.
+   for(let i=0;i<k;i++)for(let j=i+1;j<k;j++){
+    const f=a[i][j]/a[i][i];
+    for(let h=j;h<=k;h++)a[j][h]-=f*a[i][h];
+   }
+   let change=0;
+   for(let i=k-1;i>=0;i--){
+    const idx=cols[i];
+    let y=a[i][k];
+    for(let j=i+1;j<k;j++)y-=a[i][j]*beta[cols[j]];
+    const value=clamp(y/a[i][i],-limit[idx],limit[idx]);
+    change=Math.max(change,abs(value-beta[idx]));
+    beta[idx]=value;
+   }
+   if(change<.0001)break;
+  }
+  return beta;
+ }
+ // A batch name is not a placement. Keep neighbouring transmitter snapshots
+ // together even if power, batch, orientation, or receiving location changes.
+ // Only training sites enter this cross-check. Returning to the same receiver
+ // with a different AP position is intentional here.
+ function placementFolds(train){
+  const records=train.flatMap(u=>u.samples.map(sample=>{
+   const {floor,x,y,z}=sample.tx;
+   return {floor,x,y,z,sample};
+  }));
+  const positions=groups(records);
+  if(positions.length<2)return [];
+  const folds=[];
+  for(const group of positions){
+   const held=new Set(group.records.map(r=>r.sample));
+   if(held.size<2)continue;
+   const omit=[],keep=[];
+   for(const u of train){
+    const a=[],b=[];
+    for(const row of u.samples)(held.has(row)?a:b).push(row);
+    if(a.length)omit.push({...u,samples:a});
+    if(b.length)keep.push({...u,samples:b});
+   }
+   if(omit.length>=2&&keep.length>=4)folds.push({omit,keep});
+  }
+  return folds;
+ }
+ function placementCheck(folds,cols){
+  if(folds.length<2)return null;
+  const results=folds.map(({omit,keep})=>{
+   const beta=robustFit(keep,cols),scores=omit.map(u=>assess(u,beta));
+   return {before:mean(scores.map(q=>q.before)),after:mean(scores.map(q=>q.after))};
+  });
+  return {count:results.length,before:mean(results.map(q=>q.before)),after:mean(results.map(q=>q.after))};
+ }
+ function enhancedFit(train){
+  const m=train.length,folds=m>=4?placementFolds(train):[];
+  let best=null;
+  for(const {method,methodName,cols,minimum} of models){
+   if(m<minimum&&best)break;
+   const held=m>=2?train.map(u=>assess(u,robustFit(train,cols,u))):[];
+   const before=mean(held.map(r=>r.before)),after=mean(held.map(r=>r.after));
+   const txCheck=placementCheck(folds,cols);
+   const eligible=m>=minimum&&before-after>=.5&&
+    held.filter(r=>r.after+EPS<r.before).length>=.6*m&&(!txCheck||txCheck.after<=txCheck.before);
+   // Prefer fewer free parameters unless the extra terms improve held-site
+   // MAE by at least another quarter dB. These are product thresholds.
+   if(!best||eligible&&!best.eligible||eligible===best.eligible&&after+.25<best.after){
+    const beta=m?robustFit(train,cols):[0,0,0];
+    best={beta,held,before,after,eligible,method,methodName,txCheck};
+   }
+  }
+  best.repeatOutliers=train.reduce((n,u)=>n+u.repeatOutliers,0);
+  return best;
  }
 
  // Physical comparisons are labelled, explicit and directional. CSV order has no temporal meaning.
@@ -1097,6 +1255,43 @@ const Measure=(()=>{
  }
  function batches(s,i){
   return [...new Set(observations(s,i).map(batchOf))].sort(cmp);
+ }
+ // Keep a walk at a new AP position in its own batch. Re-use eligible
+ // coordinates (including height and holdout designation), never RSSI.
+ // Do not infer dates from CSV order or merge conflicting transmitter settings.
+ function walkPlan(s,i,floor,batch,available=()=>true){
+  const ap=s.aps[i],records=observations(s,i),byName=new Map();
+  const current=r=>sameTx(ap,r.tx,1e-6);
+  for(const r of records){
+   if(!byName.has(batchOf(r)))byName.set(batchOf(r),[]);
+   byName.get(batchOf(r)).push(r);
+  }
+  if(byName.get(batch)?.some(r=>!current(r))){
+   let n=1;
+   while(byName.get('复测 '+n)?.some(r=>!current(r)))n++;
+   batch='复测 '+n;
+  }
+  const local=groups(records.filter(r=>r.floor===floor));
+  const sources=[];
+  for(const [name,rows] of byName){
+   if(current(rows[0])||rows.some(r=>!sameTx(rows[0].tx,r.tx,1e-6)))continue;
+   const points=[];
+   for(const g of local){
+    if(g.wide||g.vertical>=SITE_RADIUS-EPS||g.names.length>1||g.records.some(r=>batchOf(r)===batch))continue;
+    const r=g.records.find(r=>batchOf(r)===name);
+    if(!r||!available(r))continue;
+    if(g.records.some(q=>Math.hypot(q.x-r.x,q.y-r.y,zOf(q)-zOf(r))>=SITE_RADIUS-EPS))continue;
+    const p={floor,x:r.x,y:r.y,z:zOf(r)};
+    points.push({p,site:r.site||'',holdout:g.holdout});
+   }
+   if(points.length){
+    // Prefer up to four training and two independent sites on the first pass.
+    const train=points.filter(q=>!q.holdout),test=points.filter(q=>q.holdout);
+    sources.push({name,points:[...train.slice(0,4),...test.slice(0,2),...train.slice(4),...test.slice(2)].slice(0,6)});
+   }
+  }
+  sources.sort((a,b)=>b.points.length-a.points.length||cmp(a.name,b.name));
+  return {batch,sources};
  }
  function paired(s,i,from,to){
   const empty=reason=>({from,to,pairs:[],delta:null,uncertain:true,missing:0,ambiguous:0,spread:null,reason});
@@ -1141,8 +1336,77 @@ const Measure=(()=>{
    passBefore:pairs.filter(q=>q.before>=s.threshold).length,passAfter:pairs.filter(q=>q.after>=s.threshold).length};
  }
 
+ // A rectangular image can include dimension lines, white margins and
+ // recesses outside the dwelling. Prefer clear points surrounded by dense
+ // drawing strokes in many directions. Never change the user's floor shape.
+ function walkGrid(s,f,points,picture=null){
+  const R=geo();
+  const usable=points.filter(p=>p.floor===f.id&&R.freePosition(f,p,.3)&&
+   !s.aps.some(a=>a.floor===f.id&&planar(p,a)<.7)&&!f.items.some(t=>R.inRect(p,t)));
+  const clear=usable.filter(p=>!f.items.some(r=>Math.hypot(
+   p.x-clamp(p.x,r.x,r.x+r.w),p.y-clamp(p.y,r.y,r.y+r.h))<.18));
+  const grid=clear.length>=12?clear:usable;
+  if(!picture||!grid.length)return grid;
+  const {width:w,height:h,data}=picture,stride=w+1,ink=new Uint32Array(stride*(h+1));
+  const interior=grid.filter(p=>f.walls.every(q=>R.project(p,q.a,q.b).d>=.42));
+  function scan(cut,ratio){
+   for(let y=0;y<h;y++){
+    let row=0;
+    for(let x=0;x<w;x++){
+     const j=(y*w+x)*4;
+     // Mid-tone parquet and tinted floor fills can be as dark as a grey
+     // wall. Keep dark contours, discount saturated room backgrounds.
+     const r=data[j],g=data[j+1],b=data[j+2],chroma=Math.max(r,g,b)-Math.min(r,g,b);
+     if(data[j+3]>127&&r+2*g+b<cut-Math.min(150,2*chroma))row++;
+     ink[(y+1)*stride+x+1]=ink[y*stride+x+1]+row;
+    }
+   }
+   const scale=Math.min(w/f.w,h/f.h),d=Math.max(2,Math.round(.115*scale));
+   const dense=(x,y)=>{
+    const a=Math.max(0,x-d),b=Math.max(0,y-d),X=Math.min(w,x+d+1),Y=Math.min(h,y+d+1);
+    return ink[Y*stride+X]-ink[Y*stride+a]-ink[b*stride+X]+ink[b*stride+a]>ratio*(X-a)*(Y-b);
+   };
+   const directions=Array.from({length:16},(_,k)=>[d*Math.cos(k*Math.PI/8),d*Math.sin(k*Math.PI/8)]);
+   const enclosed=[];
+   for(const p of interior){
+    const x=Math.floor(p.x*w/f.w),y=Math.floor(p.y*h/f.h);
+    if(dense(x,y))continue;
+    let count=0,nearest=8;
+    for(const [dx,dy] of directions){
+     for(let k=1;;k++){
+      const u=Math.round(x+dx*k),v=Math.round(y+dy*k);
+      if(u<0||u>=w||v<0||v>=h)break;
+      if(dense(u,v)){
+       nearest=Math.min(nearest,k);
+       count++;break;
+      }
+     }
+     if(nearest===1)break;
+    }
+    if(nearest===1||count<14)continue;
+    // Use drawing clearance as a preference, not as a real-world dimension.
+    let space=Math.min(1,(nearest-2)*.18);
+    for(const t of f.items)space=Math.min(space,Math.hypot(
+     p.x-clamp(p.x,t.x,t.x+t.w),p.y-clamp(p.y,t.y,t.y+t.h))/.7);
+    enclosed.push({...p,space});
+   }
+   return enclosed;
+  }
+  const bold=scan(580,.29);
+  if(bold.length>=24)return bold;
+  const pale=scan(680,.27);
+  const enclosed=pale.length>bold.length?pale:bold;
+  return enclosed.length>=6?enclosed:interior.length>=12?interior:grid;
+ }
+
  // Prepare plausible, accessible sample positions once for live suggestions and the practice set.
  // No measured value from a holdout is used here.
+ function profile(link){
+  if(!Number.isFinite(link?.wall)||!Number.isFinite(link?.d))return '';
+  if(link.slab>0)return 'slab';
+  if(link.wall>=2)return 'blocked';
+  return link.d<3?'near':'clear';
+ }
  function prospects(s,i,candidates,powerFn,floorId){
   const R=geo(),a=s.aps[i];
   if(!a)return [];
@@ -1156,29 +1420,35 @@ const Measure=(()=>{
    const {f,span}=entry,p={floor,x:q.x,y:q.y,z:q.z??s.rx};
    if(!Number.isFinite(p.z)||p.z<.1||p.z>f.rise-.05+EPS)continue;
    if(!R.freePosition(f,p,.3)||a.floor===floor&&planar(p,a)<.7)continue;
-   if(f.items.some(item=>item.block&&item.height>=p.z&&R.inRect(p,item)))continue;
-   const db=powerFn(p);
+   if(f.items.some(item=>item.block&&(s.enhanced===true||item.height>=p.z)&&R.inRect(p,item)))continue;
+   const link=powerFn(p),db=typeof link==='number'?link:link?.value;
    if(!Number.isFinite(db))continue;
    const edge=Math.exp(-abs(db-s.threshold)/9);
-   points.push({p,db,edge,span,room:f.rooms.find(q=>R.inRect(p,q))});
+   points.push({p,db,edge,span,room:f.rooms.find(q=>R.inRect(p,q)),profile:profile(link),
+    space:s.enhanced===true&&Number.isFinite(q.space)?clamp(q.space,0,1):null});
   }
   return points;
  }
- function choose(points,records){
+ function choose(points,records,covered=null){
   const R=geo(),on=new Map();
   for(const r of records){if(!on.has(r.floor))on.set(r.floor,[]);on.get(r.floor).push(r)}
   let best=null,bestScore=-Infinity;
-  for(const {p,db,edge,span,room} of points){
+  for(const {p,db,edge,span,room,profile,space} of points){
    const used=on.get(p.floor)||[];
    let sep=Infinity;
    for(const r of used)sep=Math.min(sep,planar(p,r));
    if(sep<.55)continue;
    const untested=room&&!used.some(u=>R.inRect(u,room));
    const interest=untested?(.55+.45*room.weight/5):0;
-   const value=.44*Math.min(1,sep/span)+.33*edge+.16*interest+.07/(used.length+1);
+   // Compare a clear nearby reference with obstructed and longer links.
+   const fresh=profile&&covered&&!covered.has(profile);
+   const bonus=!fresh?0:profile==='near'?1.3:profile==='clear'?.45:.85;
+   const standing=space==null?0:.22*space+.24*Math.min(1,sep/2.4);
+   const value=.44*Math.min(1,sep/span)+.33*edge+.16*interest+.07/(used.length+1)+bonus+standing;
    if(value>bestScore+EPS||abs(value-bestScore)<=EPS&&best&&byReading(p,best)<0){
     bestScore=value;
-    const reason=!used.length?'本层还没有读数。':untested?'优先测尚未覆盖的房间。':
+    const reason=fresh?({near:'先在路由器附近少遮挡处取一个参考值。',blocked:'补测有墙或家具遮挡的位置。',clear:'补测较远、少遮挡的位置。',slab:'补测信号穿过楼板的位置。'})[profile]:
+     !used.length?'本层还没有读数。':untested?'优先测尚未覆盖的房间。':
      edge>.55?'接近达标门槛，适合检查临界区域。':'和已有测点相隔较远，能补充不同位置的读数。';
     best={...p,db,reason};
    }
@@ -1187,7 +1457,15 @@ const Measure=(()=>{
  }
  function suggest(s,i,candidates,powerFn,floorId=null){
   const records=subset(s,i).filter(r=>isCurrent(s,r)&&!r.demo);
-  return choose(prospects(s,i,candidates,powerFn,floorId),records);
+  const points=prospects(s,i,candidates,powerFn,floorId);
+  const covered=new Set();
+  if(s.enhanced===true&&points.some(q=>q.profile)){
+   for(const r of records){
+    if(r.holdout||r.tx&&!sameTx(r.tx,s.aps[i])||floorId!=null&&r.floor!==floorId)continue;
+    covered.add(profile(powerFn({x:r.x,y:r.y,z:zOf(r),floor:r.floor})));
+   }
+  }
+  return choose(points,records,s.enhanced===true?covered:null);
  }
 
  // Exercise the interface with deterministic, labelled synthetic RSSI. Pass the UNCALIBRATED
@@ -1413,7 +1691,7 @@ const Measure=(()=>{
   return {samples,added:rows.length,kept:prev.length,removed,warnings,records};
  }
  const parse=(s,text,opt={})=>importCSV(s,text,opt).records;
- return {fit,correction,sameTx,groups,batches,paired,suggest,practice,header,template,csv,importCSV,parse,merge,layoutKey};
+ return {fit,correction,sameTx,groups,batches,paired,walkPlan,walkGrid,suggest,practice,header,template,csv,importCSV,parse,merge,layoutKey};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Measure;
 
@@ -1435,6 +1713,38 @@ const RF=(()=>{
  };
  const EPS=1e-8,TAU=2*Math.PI,DEG=Math.PI/180;
  const localHeight=(p,f,defaultZ)=>clamp(p.z??defaultZ,.01,f.rise-.01);
+ // A traced doorway may already be empty space between two segments.
+ // Only pair free, nearly collinear ends. This augments the same-floor
+ // ray kernel without changing saved walls, reflections or placement rules.
+ function inferredOpenings(lines){
+  const ends=[],extra=[];
+  for(const w of lines){
+   if(w.outer||w.parts.length||w.len<.5||!w.base)continue;
+   for(const u of [0,1]){
+    const p=u?w.b:w.a,sign=u?1:-1;
+    if(lines.some(v=>v!==w&&R.project(p,v.a,v.b).d<.15))continue;
+    ends.push({w,u,p,x:sign*w.dx/w.len,y:sign*w.dy/w.len});
+   }
+  }
+  for(const [i,left] of ends.entries())for(let j=0;j<i;j++){
+   const right=ends[j];
+   if(left.used||right.used||left.w===right.w||left.w.mat!==right.w.mat||left.w.base!==right.w.base)continue;
+   const a=left.p,b=right.p,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+   if(len<.65||len>1.25||dx*left.x+dy*left.y<=0||dx*right.x+dy*right.y>=0)continue;
+   if(Math.abs(dx*left.y-dy*left.x)>.02||Math.abs(dx*right.y-dy*right.x)>.02)continue;
+   if(lines.some(w=>w!==left.w&&w!==right.w&&R.intersects(a,b,w.a,w.b)))continue;
+   // A zero-width part only locates the edge on the shadow side. A
+   // separate, lossless span covers the clear side, once per opening.
+   const tip={kind:'open',half:0,lo:0,hi:2.1,loss:0};
+   for(const q of [left,right]){
+    q.w.parts.push({...tip,t:q.u});q.w.door=true;q.w.inferred=true;q.used=true;
+   }
+   extra.push({a,b,dx,dy,len,mat:left.w.mat,i:left.w.i,door:true,span:true,inferred:true,
+    x0:Math.min(a.x,b.x),x1:Math.max(a.x,b.x),y0:Math.min(a.y,b.y),y1:Math.max(a.y,b.y),
+    base:left.w.base,parts:[{...tip,t:.5,half:.5}]});
+  }
+  return extra;
+ }
  function compile(s){
   const bi=bands.indexOf(s.band),levels=[],byId=new Map();
   if(bi<0)throw Error('请选择受支持的频段。');
@@ -1446,6 +1756,7 @@ const RF=(()=>{
    const lines=floor.walls.concat(boundary).map((w,i)=>{
     const dx=w.b.x-w.a.x,dy=w.b.y-w.a.y,len=Math.sqrt(dx*dx+dy*dy);
     return {a:w.a,b:w.b,dx,dy,len,i,mat:w.mat,outer:!!w.outer,
+     door:s.enhanced===true&&!w.outer&&w.gaps.some(g=>g.kind==='open'),
      x0:Math.min(w.a.x,w.b.x),x1:Math.max(w.a.x,w.b.x),
      y0:Math.min(w.a.y,w.b.y),y1:Math.max(w.a.y,w.b.y),
      base:R.wallLoss(w,s.band),parts:w.gaps.map(g=>({
@@ -1461,14 +1772,26 @@ const RF=(()=>{
     const p=floor.items[i];
     if(p.kind==='stairs'){stairs.push(p);continue}
     const loss=C.loss(p,s.band);
-    if(loss>0)items.push({name:p.name,kind:p.kind,i,x:p.x,y:p.y,X:p.x+p.w,Y:p.y+p.h,height:p.height,loss});
+    if(loss>0){
+     const item={name:p.name,kind:p.kind,i,x:p.x,y:p.y,X:p.x+p.w,Y:p.y+p.h,height:p.height,loss};
+     // A traced TV unit leaves space on both ends of the shelf. An AP
+     // on one end must not incur a loss through the screen on every ray.
+     if(s.enhanced===true&&p.kind==='tv'&&p.screenRatio!=null&&p.loss==null&&p.height>.6){
+      const horizontal=p.w>=p.h,length=horizontal?p.w:p.h,start=horizontal?p.x:p.y;
+      const edge=length*(1-p.screenRatio)/2;
+      item.screen={horizontal,lo:start+edge,hi:start+length-edge,top:.6};
+     }
+     items.push(item);
+    }
    }
    const slab=slabTypes[floor.slab]||slabTypes.concrete;
+   const spans=s.enhanced===true&&(floor.bg||floor.hasImage)?inferredOpenings(lines):[];
+   const indoor=convex&&!floor.exterior?.length?lines.slice(0,floor.walls.length):lines;
    const level={id,outline,ox,oy,rise,index:levels.length,base,top:base+rise,lines,
-    indoor:convex&&!floor.exterior?.length?floor.walls.length:lines.length,items,stairs,
+    local:indoor.concat(spans),indoor:indoor.length,inferred:spans.length,items,stairs,
     slabLoss:floor.slabLoss??slab.loss[bi],slabName:slab.name};
    levels.push(level);byId.set(id,level);base+=rise;
-   maxWalls=Math.max(maxWalls,lines.length);
+   maxWalls=Math.max(maxWalls,lines.length,level.local.length);
   }
   const lambda=299792458/(FREQ[bi]*1e9);
   return {byId,levels,band:s.band,rx:s.rx,n:s.exponent,lambda,oneMeter:20*Math.log10(4*Math.PI/lambda),
@@ -1503,6 +1826,29 @@ const RF=(()=>{
   }
   return null;
  }
+ // Local single-edge approximation for a marked open doorway. Use the
+ // shortest route through the nearer vertical jamb and the signed path
+ // excess (ITU-R P.526 knife-edge J). Limit the model to the vicinity of
+ // the opening. All other obstacles are still counted on the direct ray.
+ function doorLoss(w,u,x,y,z,dx,dy,dz,lambda,base){
+  let offset=Infinity;
+  for(const q of w.parts){
+   if(q.kind!=='open')continue;
+   const o=(q.t+(u<q.t?-q.half:q.half)-u)*w.len;
+   if(Math.abs(o)<Math.abs(offset))offset=o;
+  }
+  const distance=Math.abs(offset);
+  if(distance>=1.5||!w.base)return base;
+  const ex=w.a.x+(u+offset/w.len)*w.dx-x,ey=w.a.y+(u+offset/w.len)*w.dy-y;
+  const a=Math.sqrt(ex*ex+ey*ey),b=Math.sqrt((dx-ex)**2+(dy-ey)**2);
+  if(z+dz*a/(a+b)>2.1)return base;
+  const excess=Math.sqrt((a+b)**2+dz*dz)-Math.sqrt(dx*dx+dy*dy+dz*dz);
+  const v=(base===0?-1:1)*Math.sqrt(4*Math.max(0,excess)/lambda);
+  const edge=v<=-.78?0:Math.max(0,6.9+20*Math.LOG10E*Math.asinh(v-.1));
+  // A lossy but permeable wall caps the added loss. Fade back to the
+  // direct estimate beyond 0.5 m, including near-grazing incidences.
+  return base+(Math.min(w.base,edge)-base)*Math.min(1,1.5-distance);
+ }
  function gainPenalty(a,dx,dy){
   if(!a.beam||a.beam===360||dx*dx+dy*dy<1e-8)return 0;
   const d=Math.atan2(dy,dx)-(a.angle||0)*DEG;
@@ -1529,6 +1875,21 @@ const RF=(()=>{
    else if(dz>0)hi=Math.min(hi,(q.height-z)/dz);
    else lo=Math.max(lo,(q.height-z)/dz);
    if(hi<=lo+EPS)continue;
+   if(q.screen&&z+lo*dz>=q.screen.top-EPS){
+    // Union of the low cabinet and the central screen. Count a facility
+    // at most once even if the path passes through both parts.
+    const t=q.screen,b=t.horizontal?x:y,d=t.horizontal?dx:dy;
+    const cabinet=dz< -EPS?Math.max(lo,(t.top-z)/dz):Infinity;
+    let screen=Infinity;
+    if(Math.abs(d)<EPS){
+     if(b>t.lo+EPS&&b<t.hi-EPS)screen=lo;
+    }else{
+     const t0=(t.lo-b)/d,t1=(t.hi-b)/d,enter=Math.max(lo,Math.min(t0,t1));
+     if(Math.min(hi,Math.max(t0,t1))>enter+EPS)screen=enter;
+    }
+    lo=Math.min(cabinet,screen);
+    if(hi<=lo+EPS)continue;
+   }
    sum+=q.loss;
    if(hits)hits.push({floor:f.id,x:x+lo*dx,y:y+lo*dy,z:z+lo*dz,t:lo,
     kind:'item',name:q.name,loss:q.loss,item:q.i});
@@ -1538,14 +1899,14 @@ const RF=(()=>{
  // A ray crossing two segments at exactly the same joint incurs the larger
  // attenuation once. Tangential contacts with concave exterior corners are ignored.
  function walls(world,f,x,y,z,dx,dy,dz,start,end,same,hits){
-  const n=same?f.indoor:f.lines.length;
+  const lines=same?f.local:f.lines,n=lines.length;
   if(!n||dx*dx+dy*dy<1e-18)return 0;
   const left=x+dx*(dx>=0?start:end)-EPS,right=x+dx*(dx>=0?end:start)+EPS;
   const top=y+dy*(dy>=0?start:end)-EPS,bottom=y+dy*(dy>=0?end:start)+EPS;
   const tArray=world.seenT,lossArray=world.seenLoss,k=hits?hits.length:0;
   let seen=0,sum=0;
   for(let i=0;i<n;i++){
-   const w=f.lines[i];
+   const w=lines[i];
    if(w.x0>right||w.x1<left||w.y0>bottom||w.y1<top)continue;
    const det=dx*w.dy-dy*w.dx;
    if(Math.abs(det)<1e-10)continue;
@@ -1558,7 +1919,11 @@ const RF=(()=>{
     if(inside(f.outline,pt(x+dx*(t-dt),y+dy*(t-dt)))===inside(f.outline,pt(x+dx*(t+dt),y+dy*(t+dt))))continue;
    }
    const gap=w.parts.length?openingAt(w,u,z+t*dz):null;
-   const loss=gap?gap.loss:w.base;
+   if(w.span&&!gap)continue;
+   const straight=gap?gap.loss:w.base;
+   const loss=same&&w.door&&(!gap||gap.kind==='open')&&z+t*dz<=2.1?
+    doorLoss(w,u,x,y,z,dx,dy,dz,world.lambda,straight):straight;
+   if(w.span&&!loss)continue;
    let j=0;
    while(j<seen&&Math.abs(t-tArray[j])>1e-7)j++;
    if(j<seen){
@@ -1568,7 +1933,8 @@ const RF=(()=>{
    lossArray[j]=loss;sum+=loss;
    if(hits)hits[k+j]={floor:f.id,x:x+t*dx,y:y+t*dy,z:z+t*dz,t,loss,wall:w.i,
      kind:gap?gap.kind:w.outer?'exterior':'wall',
-     name:(w.outer?'外墙 · ':'')+(gap?openings[gap.kind]:materials[w.mat].name)};
+     ...(loss!==straight?{diffraction:true,straight,inferred:!!w.inferred}:{}),
+     name:loss!==straight&&w.inferred?'墙端缺口 · 绕射估算':(w.outer?'外墙 · ':'')+(gap?openings[gap.kind]:materials[w.mat].name)+(loss!==straight?' · 门边绕射':'')};
   }
   return sum;
  }
@@ -1618,7 +1984,7 @@ const RF=(()=>{
   if(hits)hits.sort((a,b)=>a.t-b.t);
   const wall=wl+sl+it,raw=a.power-path-wall-aim;
   if(details)return {d,l,wall,aim,path,raw,slab:sl,items:it,walls:wl};
-  return beta?raw+M.correction({d,l,wall,raw},beta):raw;
+  return beta?raw+M.correction({d,l,wall,walls:wl,slab:sl,items:it,raw},beta):raw;
  }
  const direct=(world,tx,p,hits=null)=>budget(world,tx,p,true,hits,null);
  function setup(s){
@@ -1992,7 +2358,10 @@ const Placement=(()=>{
   const free=shelfSpace(r);
   if(tooSmall(r))return false;
   if(automatic&&(Math.abs(end-Math.min(.25,free/2))>.003||depth<D/2-.01))return false;
-  return end>=.11&&depth>=.095&&depth>=D/2-.035&&end<=Math.min(.32,free-.11);
+  // Coordinates are metres. An exact shelf boundary should be identical
+  // whether the cabinet is next to the origin or several metres away.
+  const eps=1e-8;
+  return end>=.11-eps&&depth>=.095-eps&&depth>=D/2-.035-eps&&end<=Math.min(.32,free-.11)+eps;
  }
  function prepare(f){
   const doors=entrances(f),boundary=R.edges(f.outline);
@@ -2122,8 +2491,8 @@ const PlanSearch=(()=>{
   if(goal==='floor')return [m.worstFloor,m.coverage,m.low,m.min];
   return [m.coverage,m.low,m.min,m.avg];
  }
- // Keep measured/estimated RF metrics in score. A separate, bounded preference
- // is used only when the application requests a practical ranking.
+ // Keep RF metrics in score. Placement and optional stability costs affect
+ // preference only, never the predicted readings or coverage.
  const primary=c=>c.preference??c.score[0];
  function cmp(a,b){
   // A reviewed shelf on a photo is actionable. Keep the unrestricted
@@ -2196,23 +2565,115 @@ const PlanSearch=(()=>{
   }
   return best;
  }
+ // Downside risk in units of the selected goal. Ignore gains and average the
+ // four largest drops so a single anomalous ray does not dictate the ranking.
+ // An untestable direction is not evidence for stability. For ranking only,
+ // use at least one unit or the worst observed drop for a missing direction.
+ function downside(drops){
+  const missing=Math.max(1,...drops);
+  while(drops.length<8)drops.push(missing);
+  drops.sort((a,b)=>b-a);
+  return (drops[0]+drops[1]+drops[2]+drops[3])/4;
+ }
  // Placement tolerance concerns the actual device, even when an outlet powers
  // it through a cable. Perturb just one unit at a time and retain physical limits.
  function sensitivity(s,ctx,choice,indices,fine,delta=.25,score=E.scorer(s,ctx,fine,16),goal='area',check=null){
   const {aps,stats}=choice;
   let min=stats.coverage,max=stats.coverage,worst=stats.min,count=0;
-  let low=metric(stats,goal)[0],high=low,weak=null;
-  for(const i of indices)for(let k=0;k<8;k++){
-   const p={...aps[i],x:aps[i].x+delta*Math.cos(k*Math.PI/4),y:aps[i].y+delta*Math.sin(k*Math.PI/4)};
-   if(!allowed(s,p,aps,i,check))continue;
-   const alt=aps.slice();alt[i]=p;
-   const m=score(alt);
-   min=Math.min(min,m.coverage);max=Math.max(max,m.coverage);worst=Math.min(worst,m.min);count++;
-   const value=metric(m,goal)[0];
-   if(value<low){low=value;weak={index:i,direction:k}}
-   high=Math.max(high,value);
+  const nominal=metric(stats,goal)[0];
+  let low=nominal,high=low,weak=null,txLoss=0,minStep=Infinity,maxStep=0;
+  for(const i of indices){
+   const drops=s.enhanced===true?[]:null;
+   const onSurface=drops&&review(s,aps[i],aps,i,check).support;
+   // A shelf can be narrower than the requested 25 cm. Use the largest
+   // legal step in each direction, on the same piece of furniture.
+   const shelf=onSurface&&H.floorOf(s,aps[i].floor).items.find(r=>
+    !r.block&&['tv','desk','workbench'].includes(r.kind)&&R.inRect(aps[i],r));
+   const steps=shelf?[delta,...[.15,.1,.05,.025].filter(d=>d<delta)]:[delta];
+   for(let k=0;k<8;k++){
+    let p,step;
+    for(const d of steps){
+     const q={...aps[i],x:aps[i].x+d*Math.cos(k*Math.PI/4),y:aps[i].y+d*Math.sin(k*Math.PI/4)};
+     if(shelf&&!R.inRect(q,shelf))continue;
+     const site=review(s,q,aps,i,check);
+     if(site.blocked||(onSurface&&!site.support))continue;
+     p=q;step=d;break;
+    }
+    if(!p)continue;
+    minStep=Math.min(step,minStep);maxStep=Math.max(step,maxStep);
+    const alt=aps.slice();alt[i]=p;
+    const m=score(alt);
+    min=Math.min(min,m.coverage);max=Math.max(max,m.coverage);worst=Math.min(worst,m.min);count++;
+    const value=metric(m,goal)[0];
+    if(value<low){low=value;weak={index:i,direction:k,...(drops?{step}:{})}}
+    high=Math.max(high,value);
+    // Don't give a tiny shelf an advantage over a fully tested location.
+    if(drops)drops.push(Math.max(0,nominal-value,delta>0?1-step/delta:0));
+   }
+   if(drops)txLoss=Math.max(txLoss,downside(drops));
   }
-  return {min,max,worst,count,delta,goal,low,high,weak};
+  return {min,max,worst,count,delta,goal,low,high,weak,...(s.enhanced===true?{txLoss,minStep:count?minStep:null,maxStep:count?maxStep:null}:{})};
+ }
+ // Sample within the same room. Do not cross a wall to include a reading
+ // from the opposite side, even where the endpoint itself is valid.
+ function neighbours(f,p,delta=.25){
+  const points=[];
+  for(let k=0;k<8;k++){
+   const q={...p,x:p.x+delta*Math.cos(k*Math.PI/4),y:p.y+delta*Math.sin(k*Math.PI/4)};
+   if(!R.freePosition(f,q,0)||!R.wallWithin(f.outline,p,q)||f.walls.some(w=>R.intersects(p,q,w.a,w.b)))continue;
+   points.push(q);
+  }
+  return points;
+ }
+ // Area, storey and room goals already integrate many receiver positions.
+ // For single and aggregate target goals also sample the immediate vicinity
+ // of each relevant terminal, preserving height, level and wireless backhaul.
+ function terminalRisk(s,ctx,c,goal,delta){
+  const single=goal.startsWith('point:')?Number(goal.slice(6)):-1;
+  let rxCount=0,rxLoss=0,weights=0;
+  if(single<0&&goal!=='target'&&goal!=='mean')return {rxCount,rxLoss};
+  for(const [i,p] of s.targets.entries()){
+   if(single>=0&&single!==i)continue;
+   const f=H.floorOf(s,p.floor),atPoint=c.stats.targets[i],drops=[];
+   for(const q of neighbours(f,p,delta)){
+    const value=E.at(ctx,c.aps,c.stats.backs,q);
+    drops.push(Math.max(0,atPoint-value));rxCount++;
+   }
+   const risk=downside(drops);
+   if(goal==='mean'){
+    const weight=p.weight??1;
+    rxLoss+=weight*risk;weights+=weight;
+   }else{
+    // A formerly strong target matters only if it falls below the weakest.
+    rxLoss=Math.max(rxLoss,c.score[0]-(atPoint-risk));
+   }
+  }
+  return {rxCount,rxLoss:weights?rxLoss/weights:rxLoss};
+ }
+ function stabilise(s,ctx,c,indices,fine,score,goal,check){
+  const delta=.25,t=sensitivity(s,ctx,c,indices,fine,delta,score,goal,check);
+  const {rxCount,rxLoss}=terminalRisk(s,ctx,c,goal,delta);
+  // Keep nominal scores for heat maps, exports and comparisons. These are
+  // separate stress tests, not independent losses on one signal path.
+  const loss=Math.min(3,.5*Math.max(t.txLoss,rxLoss));
+  c.stability={delta,txCount:t.count,txTotal:8*indices.length,txLoss:t.txLoss,rxCount,rxLoss,loss};
+  c.sensitivity=t;
+  c.preference-=loss;
+ }
+ function finalists(order,indices,quick,original){
+  // Bound full-grid perturbation work as device count grows. Always include
+  // the leading separated alternatives, the signal leader and any legal
+  // baseline; no off-grid point is installed or added to the site list.
+  const budget=Math.max(5,Math.min(16,Math.floor((quick?10:20)/indices.length)));
+  if(order.length<=budget)return order;
+  const choices=new Set(keep(order,3,.85));
+  choices.add(order.reduce((a,b)=>a.score[0]>=b.score[0]?a:b));
+  if(original)choices.add(original);
+  for(const c of order){
+   if(choices.size>=budget)break;
+   choices.add(c);
+  }
+  return order.filter(c=>choices.has(c));
  }
  // Tracing can leave a doorway as two separate walls. Look for facing ends
  // along one line, allowing up to 8 cm of lateral error in the drawing.
@@ -2461,7 +2922,7 @@ const PlanSearch=(()=>{
       for(const c of keep(trials,quick?1:3,.45))refine(trials,k,c,1/3);
      }
      const best=keep(trials,Math.max(4,Math.round((multi?12:18)*scale)),only?.001:.28);
-     if(preferSurface){
+     if(preferSurface||s.enhanced===true){
       const signal=trials.reduce((a,b)=>a.score[0]>=b.score[0]?a:b);
       if(!best.includes(signal))best.push(signal);
      }
@@ -2477,14 +2938,27 @@ const PlanSearch=(()=>{
    }
    if(multi)exchange(current);
   }
-  const order=Array.from(precise.values()).sort(cmp);
+  let order=Array.from(precise.values()).sort(cmp);
   if(!order.length)noSites();
+  if(s.enhanced===true){
+   const original=validCurrent?precise.get(signature(initial)):null;
+   order=finalists(order,indices,quick,original);
+   for(const c of order){
+    c.stats=exact(c.aps);
+    stabilise(s,ctx,c,indices,fine,exact,goal,check);
+   }
+   order.sort(cmp);
+   if(original){
+    base.stability=original.stability;
+    base.preference=original.preference;
+   }
+  }
   const limit=adding?1:3,ranked=keep(order,limit,only?.05:.85);
   if(ranked.length<limit)for(const c of order){
    if(ranked.length>=limit)break;
    if(!ranked.includes(c))ranked.push(c);
   }
-  if(preferSurface&&limit>1&&ranked.length){
+  if((preferSurface||s.enhanced===true)&&limit>1&&ranked.length){
    const signal=order.reduce((a,b)=>a.score[0]>=b.score[0]?a:b);
    if(signal.score[0]>ranked[0].score[0]+.05&&!ranked.includes(signal))
     ranked[ranked.length-1]=signal;
@@ -2492,7 +2966,7 @@ const PlanSearch=(()=>{
   ranked.sort(cmp);
   for(const c of ranked){
    c.stats=full(c.aps);
-   c.sensitivity=sensitivity(s,ctx,c,indices,fine,.25,exact,goal,check);
+   if(!c.sensitivity)c.sensitivity=sensitivity(s,ctx,c,indices,fine,.25,exact,goal,check);
   }
   progress(checks);
   return {ranked,base,checks,goal,only,preferSurface,...(sites?{sites}:{}),indices,placement,step:Math.max(...sizes.values()),validCurrent,
@@ -2522,7 +2996,7 @@ const PlanSearch=(()=>{
   const check=prepareSites(s),rank=ranking(s,goal,first.placement,check,s.aps.length,first.preferSurface);
   const ctx=E.setup(s),stats=E.stats(s,ctx),base=rank({aps:s.aps,stats,score:metric(stats,goal)});
   const sites=ranked.map(c=>c.aps[index]);
-  if(!exhaustive&&!same(sites[0],sites[1])){
+  if((!exhaustive||s.enhanced===true)&&!same(sites[0],sites[1])){
    // Re-score both finalists at the other one's site. Otherwise coarse-grid
    // pruning could make a backhaul-limited device appear to beat a wired one
    // with identical radio settings purely by missing that location.
@@ -2530,8 +3004,9 @@ const PlanSearch=(()=>{
    for(let i=0;i<2;i++){
     const aps=[...s.aps,move(sites[i],sites[1-i])],stats=score(aps);
     const alt=rank({aps,stats,score:metric(stats,goal)});
+    if(s.enhanced===true)stabilise(s,ctx,alt,[index],fine,score,goal,check);
     if(cmp(alt,ranked[i])<0){
-     alt.sensitivity=sensitivity(s,ctx,alt,[index],fine,.25,score,goal,check);
+     if(!alt.sensitivity)alt.sensitivity=sensitivity(s,ctx,alt,[index],fine,.25,score,goal,check);
      ranked[i]=alt;
     }
     checks++;precise++;
@@ -2576,7 +3051,7 @@ const PlanSearch=(()=>{
   return {...first,extended:false,decision:true,ranked,checks,precise,unavailable,
    indices:ranked[0].indices,validCurrent:ranked[0].validCurrent,exhaustive:ranked.every(q=>q.exhaustive)};
  }
- return {metric,run,extend,decide,allowed,review,sensitivity};
+ return {metric,run,extend,decide,allowed,review,sensitivity,neighbours};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=PlanSearch;
 
@@ -5545,6 +6020,7 @@ if(typeof module!=='undefined'&&module.exports)module.exports=FixtureArt;
 const Blueprint=(()=>{
  const node=typeof module!=='undefined'&&module.exports;
  const R=node?require('./geometry.js'):G, F=node?require('./engine.js'):RF;
+ const M=node?require('./measure.js'):Measure;
  const Art=node?require('./fixture-art.js'):FixtureArt, {pt,dist,clamp,mix}=R;
  const font='"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif';
  const stops=[[-90,'#e77c74'],[-79,'#f5a579'],[-70,'#ffd782'],[-64,'#f2ed9f'],[-57,'#aae6b7'],[-49,'#64d9bb'],[-40,'#26b5a1']];
@@ -5939,6 +6415,7 @@ const Blueprint=(()=>{
    if(layers.data&&!opt.mini){
     s.samples.forEach((a,i)=>{
      if(a.floor!==f.id||a.ap!==aps[opt.dataAP||0]?.id||a.band!==s.band||a.revision!==s.revision)return;
+     if(s.enhanced&&!opt.history&&!M.sameTx(a.tx,aps[opt.dataAP||0],1e-6))return;
      const p=screen(a),col=a.demo?'#4055a6':a.holdout?'#81499a':'#103f55';
      circle(c,p,small?9:11,col,'white',active('samples',i)?3:1.5);
      text(c,label(a.value),p.x,p.y,small?9:10,'white',700);
@@ -6359,6 +6836,11 @@ const Insights=(()=>{
   if(!extra)return '只有移动方案可用。请先核对空闲插座和禁放区。';
   if(!move)return '未找到可用的移动方案。下面两种做法都保留现有设备的位置。';
   const a=move.score[0],b=extra.score[0],old=r.base.score[0],unit=percent(r.goal)?' 个百分点':' dB';
+  if(move.stability&&extra.stability){
+   const first=r.ranked[0];
+   return '综合所选指标、摆放限制和位置偏移的影响，优先考虑「'+strategy(first)+'」。'+
+    '图中数值按标记的位置计算。'+(first.route==='move'?'可先试用现有设备。':'加设备前请确认供电和回程。');
+  }
   if(r.placement==='balanced'&&r.ranked[0].route==='move'&&b-a>.05)
    return '增设的信号指标更高，移动组的摆放条件更好。可以切换方案查看原因。';
   if(r.placement==='balanced'&&move.penalty<r.base.penalty-1e-6&&Math.abs(a-old)<.05&&b-a<.05)
@@ -6379,21 +6861,50 @@ const Insights=(()=>{
   let best=0;
   for(const [i,q] of r.ranked.entries()){
    const t=q.sensitivity;
-   if(t?.count&&t.goal===r.goal&&t.low>r.ranked[best].sensitivity.low+1e-8)best=i;
+   if(t?.count&&t.goal===r.goal&&t.minStep===a.minStep&&t.maxStep===a.maxStep&&t.low>r.ranked[best].sensitivity.low+1e-8)best=i;
   }
   return r.ranked[best].sensitivity.low-a.low>=.05?best:-1;
  }
  const toleranceValue=(n,g)=>percent(g)?pct(n):fmt(n,1)+' dBm';
+ function trialDistance(t,unit=' cm'){
+  const min=t.minStep??t.delta??.25,max=t.maxStep??min;
+  return fmt(min*100)+(max>min?'～'+fmt(max*100):'')+unit;
+ }
+ function stabilitySummary(r,index){
+  const q=r.ranked[index],t=q.sensitivity,u=q.stability,g=r.goal;
+  if(!u)return '';
+  if(!u.txCount)return '设备周围没有合适的试移位置。先确认这里能否摆准。';
+  let msg=(t.minStep<t.delta?'受台面限制，':'')+'设备试移 '+trialDistance(t,' 厘米')+'，'+u.txCount+' 个可行方向和标记位置中，最低为 '+toleranceValue(t.low,g)+'。';
+  if(u.rxCount)msg+='常用点周围另测算了 '+u.rxCount+' 处。';
+  if(index===0&&!r.decision&&!r.extended){
+   const other=r.ranked.findIndex(c=>c.score[0]>q.score[0]+.05&&c.sensitivity?.count&&c.sensitivity.minStep===t.minStep&&
+    c.sensitivity.low<t.low-.05&&c.stability?.loss>u.loss+.05);
+   if(other>0){
+    const alt=r.ranked[other];
+    msg+='方案 '+(other+1)+' 在标记处更高，但试移后最低为 '+toleranceValue(alt.sensitivity.low,g)+'。';
+   }
+  }
+  return msg;
+ }
+ function stabilityNote(o,goal){
+  const t=o.stability;
+  if(!t)return '';
+  const unit=percent(goal)?' 个百分点':' dB';
+  return '在入围方案中，优先考虑摆偏后变化小的位置。'+
+   (o.sensitivity?.minStep!=null&&o.sensitivity.minStep<t.delta?'部分方向只能在同一台面上小幅试移，已保守计分。':'')+
+   (t.txCount<t.txTotal?'有 '+(t.txTotal-t.txCount)+' 个方向不宜摆放，排序时保守估计。':'')+
+   '本方案的稳定性扣分为 '+fmt(t.loss,2)+unit+'，只影响排序。图上显示标记位置的预测值。';
+ }
  function toleranceNote(o){
   const t=o?.sensitivity;
-  if(!t?.count)return '没有可行的 25 cm 试移位置，暂时无法判断摆放误差的影响。';
+  if(!t?.count)return '没有可行的试移位置，暂时无法判断摆放误差的影响。';
   const pos=t.weak,device=pos&&o.aps[pos.index];
   const dir=['右','右下','下','左下','左','左上','上','右上'];
-  let detail='每次只挪一台 25 cm，共试了 '+t.count+' 个可行变化。全屋达标率约 '+pct(t.min)+' ～ '+pct(t.max)+'。';
+  let detail='每次只挪一台 '+trialDistance(t)+'，共试了 '+t.count+' 个可行变化。全屋达标率约 '+pct(t.min)+' ～ '+pct(t.max)+'。';
   if(device&&value(o.stats,t.goal)-t.low>=.05)detail+='图中「'+device.name+'」向'+dir[pos.direction]+'挪时，所选指标降到 '+toleranceValue(t.low,t.goal)+'。';
   return detail;
  }
- return {toleranceBest,toleranceNote,toleranceValue,locate,strategy,advice,audit,pct,area,where,rank,tips,weakest,scenarios,directions,differs,names,value,unit,percent,change};
+ return {trialDistance,stabilitySummary,stabilityNote,toleranceBest,toleranceNote,toleranceValue,locate,strategy,advice,audit,pct,area,where,rank,tips,weakest,scenarios,directions,differs,names,value,unit,percent,change};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Insights;
 
@@ -6445,7 +6956,7 @@ const Edit=(()=>{
   const t=H.clone(s),f=H.floorOf(t,v.floor),[scope,k]=key.split('.'),q=locate(t,f,v.sel);
   const kind=v.sel?.kind;
   if(scope==='global'){
-   if(!['name','band','threshold','exponent','rx','learn'].includes(k))throw Error('未识别的参数。');
+   if(!['name','band','threshold','exponent','rx','learn','enhanced'].includes(k))throw Error('未识别的参数。');
    t[k]=value;
   }else if(scope==='floor'){
    if(!['name','ox','oy','slab','slabLoss','rise','outer','opacity'].includes(k))throw Error('未识别的楼层参数。');
@@ -6826,6 +7337,18 @@ const UI=(()=>{
    left(sub('没有图片？'),btn('new','edit','填面积和房间数','link'))+
    left(sub('正在体验示例'),btn('examples','grid','换个示例','link'))+'</div>';
  }
+ function simulation(s,v,mode,model=null,inferred=0){
+  if(!s.enhanced)return mode==='data'?btn('startGuide','sample','开启增强模拟，跟着测信号','soft full'):'';
+  const open=floor(s,v).walls.some(w=>w.gaps.some(g=>g.kind==='open'));
+  const hint=mode==='data'?(model?.count?esc(model.reason):'自动选出测点。到图上标出的位置，填手机显示的信号值。'):
+   (open?'已考虑敞开门洞的绕射。':inferred?'':'本层未标敞开门洞，暂不计算门边绕射。')+
+   (inferred?'按 '+inferred+' 处墙端缺口估算绕射，请核对原图。':'')+
+   '选址会试移最多 25 厘米。'+(mode==='pin'?'':s.learn?'无需实测也能选址。':'实测修正已手动关闭。');
+  return '<div class="simOption">'+
+   left('<b>'+(mode==='data'?'引导测量':'增强模拟')+'</b>',mode==='pin'?'':btn('guide','sample','跟着测信号','link'))+
+   sub(hint)+(mode==='data'&&model?.holdoutCount?sub('独立验证 '+model.holdoutCount+' 处，平均误差 '+fmt(model.holdoutBefore)+' → '+fmt(model.holdoutApplied)+' dB。'):'')+
+   (mode==='view'&&model?.shifted&&!model.simulated?sub('这里不显示移机前的读数。点「跟着测信号」可回到原测点复测。'):'')+'</div>';
+ }
  function overview(s,v,m,ctx){
   const {rooms,floors,targets,links}=I.rank(s,m),weak=targets.filter(t=>t.value<s.threshold).length,models=ctx.models.filter(t=>t.use).length;
   const demo=s.samples.some(q=>q.demo),summary=head('全屋预测',tag(demo?'模拟读数':models?'实测修正 '+models+' 台':'模型估算',demo?'warn':models?'green':''))+gap(band(s))+
@@ -6838,7 +7361,7 @@ const UI=(()=>{
   const points=head('常用点'+(targets.length?' · '+targets.length:''),targets.length?tag(weak?weak+' 处偏弱':'全部达标',weak?'warn':'green'):btn('tool:targets','plus','添加','link'))+
    (targets.length?list(targets.map(t=>btn('path:'+t.i,'','<span class="grow"><strong>'+esc(t.name)+'</strong>'+(s.floors.length>1?' <small>'+esc(I.where(s,t))+'</small>':'')+bar(t.value,s)+'</span>'+val(dBm(t.value),t.value<s.threshold?'red':'green')+icon('right'),'entry')).join('')):gap(sub('标出书桌和床头等位置，就能单独比较信号。')));
   const rs=head('房间达标率',btn('layerRooms','room',v.layers.rooms?'隐藏分区':'标在图上','link'))+list(rooms.map(r=>btn('weakRoom:'+r.floor+':'+r.i,'','<span class="grow"><strong>'+esc(r.name)+'</strong> '+(s.floors.length>1?'<small>'+esc(floors.find(q=>q.i===r.floor).name)+'</small>':'')+progress(r.coverage)+'</span>'+val(pct(r.coverage))+icon('right'),'entry')).join(''));
-  return nextStep(s,v)+section(summary)+siteControls(s,v)+section(rec)+levels+section(points)+(rooms.length?section(rs):'')+
+  return nextStep(s,v)+section(summary+simulation(s,v,'view',ctx.models[v.dataAP],ctx.world.byId.get(v.floor)?.inferred))+siteControls(s,v)+section(rec)+levels+section(points)+(rooms.length?section(rs):'')+
    section(stack(head('进一步比较')+group(btn('scenarios','compare','情景比较','outline')+btn('moreAP','ap','试加设备','outline',s.aps.length>=8?'disabled':''))+sub('达标率按各层轮廓面积加权。无线中继按入户链路和终端链路中较弱的一段估算。结果不等于实际网速。')));
  }
  function progress(v){
@@ -6876,13 +7399,14 @@ const UI=(()=>{
   const choice=(type,name)=>btn('connect:'+type,type==='mesh'?'ap':'cable',name,type===v.apType?'soft':'outline','aria-pressed="'+(type===v.apType)+'"');
   return '<div class="btns connections">'+choice('mesh','无线连接')+choice('wired','网线连接')+'</div>';
  }
- function placingMain(s,v){
+ function placingMain(s,v,ctx){
   const f=floor(s,v),image=!!f.bg,lines=f.walls.length;
   const status=lines?'已标出 '+lines+' 面内墙':'本层暂无内墙';
   const check=lines?'按墙体材料、厚度、门窗、距离和频段估算信号。点「修改户型」可核对实际墙材。':'当前按无内墙估算，覆盖可能偏高。请先核对墙线。';
   return section(stack(head('标出主路由的位置')+
    '<div class="placeRouter">'+icon('target')+'<b>在'+(image?'原图':'图')+'上点一下，查看这里放路由器的效果</b></div>'+
    sub(v.firstPin?'虚线圆圈是临时位置。标出你家的实际位置，方便和推荐方案比较。':'点击会移动现有主路由。其他设备和墙线保持原位。')+
+   simulation(s,v,'pin',null,ctx.world.byId.get(v.floor)?.inferred)+
    btn('run','search',v.firstPin?'还没装？帮我自动选址':'自动选址','primary full')))+
    siteControls(s,v,true)+
    section(stack(head(status,btn('tab:edit','edit','修改户型','link'))+
@@ -6979,6 +7503,9 @@ const UI=(()=>{
 
  function probe(s,v,m,ctx){
   const p=v.probe,r=RF.at(ctx,s.aps,m.backs,p,true),i=v.pathIndex??r.index,d=r.links[i],a=s.aps[i];
+  const around=s.enhanced?PlanSearch.neighbours(Home.floorOf(s,p.floor),p)
+   .map(q=>Math.min(d.back,RF.power(ctx,a,i,q))):[];
+  const low=Math.min(d.net,...around),high=Math.max(d.net,...around);
   const path=d.hits.map(h=>btn('pathFloor:'+s.floors.findIndex(f=>f.id===h.floor),'','<span class="grow">'+esc(h.name)+(s.floors.length>1?' <small>'+esc(I.where(s,h))+'</small>':'')+'</span>'+val('−'+fmt(h.loss)+' dB'),'entry')).join('');
   const keys=r.links.map((q,j)=>btn('pathIndex:'+j,'ap','<span class="grow">'+esc(s.aps[j].name)+(j===r.index?' '+tag('推荐连接','green'):'')+'</span>'+val(dBm(q.net),q.net<s.threshold?'red':'green'),i===j?'entry on':'entry')).join('');
   const canReflect=a.floor===p.floor,path2=v.reflect&&canReflect?RF.reflections(ctx,a,p)[0]:null;
@@ -6986,6 +7513,10 @@ const UI=(()=>{
    left('<b>'+esc(p.name||I.where(s,p))+'</b>',tag((p.name?esc(I.where(s,p))+' ':'')+coord(p)))+
    left('<span class="num">'+label(d.net)+'<span class="unit">dBm</span></span>',status(d.net,s))+
    sub('模型估算，'+(Math.abs(d.net-s.threshold)<.05?'接近目标':'比目标'+(d.net>s.threshold?'高 ':'低 ')+fmt(Math.abs(d.net-s.threshold))+' dB')+'。点击其他位置继续查看。')+
+   (around.length?note('保持连接「'+esc(a.name)+'」，这里和周围 25 厘米的 '+around.length+' 个位置预计为 '+fmt(low)+' ～ '+fmt(high)+' dBm。'+
+    (low<s.threshold&&high>=s.threshold?'轻微移动就可能跨过达标线。':''),low<s.threshold&&high>=s.threshold?'warm':''):'')+
+   (d.hits.some(h=>h.diffraction)?note((d.hits.some(h=>h.inferred)?'已估算墙端缺口的绕射，请核对图上缺口是否敞开。':'信号路径靠近敞开门洞，已按门边绕射估算。')+'图中虚线仍是直线参考。'+
+    d.hits.filter(h=>h.diffraction).map(h=>detail('该处损耗 · 直线 → 增强',fmt(h.straight)+' → '+fmt(h.loss)+' dB')).join('')):'')+
    (floor(s,v).bg&&floor(s,v).walls.length?btn('rebuildPhoto','image','墙线和图片不符？用此图新建','soft full'):'')+
    (d.back<d.value?note('终端接收约 '+label(d.value)+' dBm，无线回程约 '+label(d.back)+' dBm。当前受回程限制。','warm'):'')+
    field('观察高度 (m)',inp('v.probeZ',p.z,.1,Home.floorOf(s,p.floor).rise-.05))+
@@ -7019,6 +7550,8 @@ const UI=(()=>{
     '<div class="tablewrap"><table><thead><tr><th>地点</th><th>参考</th><th>复测</th><th>差值</th></tr></thead><tbody>'+pair.pairs.map(q=>'<tr><td>'+esc(q.site||I.where(s,q)+' '+coord(q))+'</td><td>'+fmt(q.before)+'</td><td>'+fmt(q.after)+'</td><td>'+delta(q.diff)+'</td></tr>').join('')+'</tbody></table></div>':'')+note(esc(pair.reason),pair.uncertain?'warm':'good');
   const rows=cur.reverse().map(q=>btn('pick:samples:'+q.j,'','<span class="grow"><strong>'+esc(q.site||I.where(s,q))+' '+coord(q)+'</strong><small class="subtext">'+esc(q.batch)+' · '+(q.revision!==s.revision?'旧户型':q.holdout?'独立验证':'训练')+'</small></span>'+val(dBm(q.value))+icon('right'),'entry')).join('');
   return section(stack(head('现场测量',btn('fieldHelp','help','怎么测','link'))+
+   simulation(s,v,'data',model)+
+   (s.enhanced&&pair.pairs.length?note(esc(pair.from)+' → '+esc(pair.to)+'，'+pair.pairs.length+' 个相同地点平均变化 '+delta(pair.delta)+' dB。'+esc(pair.reason),pair.uncertain?'warm':'good'):'')+
    (demo?note('练习模式 · 当前项目只含模拟读数。录入第一条真实读数前会请你确认移除模拟记录。','warm'):'')+
    band(s)+field('确认手机实际连接的设备',sel('v.dataAP',apOpts(s),i))+field('新读数批次',nameInp('v.batch',v.batch,32))+attach(v.holdout,'v.holdout','把新地点单独留作验证')+
    group(btn('tool:samples','sample',v.tool==='samples'?'点击地图录入':'点图录入','primary')+btn('suggest','target','建议测点','outline'))+
@@ -7026,10 +7559,14 @@ const UI=(()=>{
    sub('记录手机显示的负数信号值，单位 dBm。无线中继录终端直收值。')))+
    section(stack(head('校准检验',tag(model.use?'修正已启用':'基础模型',model.use?'green':''))+
     left('读数 '+model.count+' 条',model.m+' 个训练地点')+
+    (s.enhanced&&model.m>=4?detail(model.use?'当前修正':'候选修正',esc(model.methodName)):'')+
+    (model.repeatOutliers?sub('已忽略 '+model.repeatOutliers+' 条明显偏离的重复读数，原始记录保留。'):'')+
     (model.stale?sub('另有 '+model.stale+' 条旧布局记录未用于校准。'):'')+
     (model.shifted?sub('包含移机前的读数，按采集时的发射位置计算。'):'')+
     (model.wide?note('合并地点中最大跨度 '+fmt(model.maxSpan,2)+' m，请核对编号与位置。','warm'):'')+
     (Number.isFinite(model.before)?detail('留点误差 · 基础 → 候选',fmt(model.before)+' → '+fmt(model.after)+' dB'):'')+
+    (model.txCheck?detail('换位置检验 · 基础 → 候选',fmt(model.txCheck.before)+' → '+fmt(model.txCheck.after)+' dB'):
+     s.enhanced&&model.use?sub('暂未验证移动路由器后的效果。移动后可在原处复测。'):'')+
     (model.holdoutCount?detail('独立验证 · 基础 → 现用',fmt(model.holdoutBefore)+' → '+fmt(model.holdoutApplied)+' dB')+
     (model.holdoutAfter>model.holdoutBefore?note('候选校准在独立地点的误差变大。建议补测，或暂时关闭修正。','warm'):''):sub('尚无独立验证结果。'))+
     note(esc(model.reason),model.use?'good':'')+attach(s.learn,'global.learn','对通过留点检验的设备启用修正')+
@@ -7048,6 +7585,7 @@ const UI=(()=>{
  }
  function canKeep(r,q){
   if(easier(r,q))return false;
+  if(q.stability&&r.base.stability&&q.stability.loss<r.base.stability.loss-.05)return false;
   return (q.validCurrent??r.validCurrent)&&Math.abs(I.value(q.stats,r.goal)-I.value(r.base.stats,r.goal))<.05;
  }
  function needsStand(s,r,q){
@@ -7068,12 +7606,13 @@ const UI=(()=>{
   const tied=canKeep(r,o);
   const add=o.aps.length>s.aps.length;
   const message=r.temporary?'从系统临时位置开始比较。先标出家中主路由的位置，才能与实际摆放方案对比。':v.original?'正在查看原位置。点方案切换预览。':
+   o.stability&&b.stability&&o.stability.loss<b.stability.loss-.05&&Math.abs(d)<.05?'指标接近，建议方案在位置偏移时更稳定。':
    easier(r,o)&&!add&&Math.abs(d)<.05?'覆盖指标接近，建议位置更方便摆放。':
    tied?(add?'按这个目标，暂时不用加设备。':'按这个目标，保留原位置就好。'):
    add?'现有位置不变。应用后才会添加新路由器。':'正在预览'+esc(name)+'，还没有改动原位置。';
   const choices=r.ranked.map((p,i)=>{
    const t=p.sensitivity;
-   const low=t?.count&&t.goal===g?sub('试移 25 cm · 最低 '+I.toleranceValue(t.low,g)+(i===best?'　'+tag('最低值较高','green'):'')):'';
+   const low=t?.count&&t.goal===g?sub('试移 '+I.trialDistance(t)+' · 最低 '+I.toleranceValue(t.low,g)+(i===best?'　'+tag('最低值较高','green'):'')):'';
    const selected=numbers(p);
    return btn('choice:'+i,'',left('<b>'+which(p,i)+(r.preferSurface&&!r.extended&&!r.decision&&s.aps.length===1?(p.supported?' · 有候选台面':' · 需确认支撑'):'')+(selected.length?' · 点位 '+selected.join('、'):'')+'</b>',tag(I.unit(p.stats,g),i===v.rindex?'green':''))+
     sub('全屋 '+pct(p.stats.coverage)+' · '+(s.targets.length?'最弱常用点':'较弱区域')+' '+label(p.stats.min)+' dBm')+low,'card pick'+(!v.original&&v.rindex===i?' on':''),'aria-pressed="'+(!v.original&&v.rindex===i)+'"');
@@ -7107,13 +7646,15 @@ const UI=(()=>{
    '<div class="outcome" role="status">'+left('<b>'+(r.temporary?'临时位置':'原位置')+' → '+esc(name)+'</b>',tag(I.change(I.value(b.stats,g),I.value(m,g),I.percent(g)),d<-.05?'warn':'green'))+
    '<strong>'+I.unit(b.stats,g)+' → '+I.unit(m,g)+'</strong>'+
    sub(message)+'</div>'+
+   (o.stability&&!v.original?note('<b>增强模拟</b> · '+esc(I.stabilitySummary(r,v.rindex))+
+    more('怎样判断稳定性？',sub(esc(I.stabilityNote(o,g))))):'')+
    (r.decision?note(esc(I.advice(s,r)))+r.unavailable.map(t=>note(esc(t),'warm')).join(''):'')+
    (uncertain&&!v.original?note(reason+'图上未确认这里有合适的台面或墙架。请先核对支撑和电源，或点图指定能放的位置。','warm'):'')+
    (reviews.length?reviews[0]+(reviews.length>1?more('其他设备的摆放条件',reviews.slice(1).join('')):''):'')+
    (r.sites?sub('仅从你指定的 '+r.sites.length+' 个位置选择。点位仅用于本轮比较，应用后只保存设备位置。'):'')+
    siteButton(s,v)+
    (checkDoors?note('底图上有楼层未标门口，请对照原图检查开门和过道。挡路时可用「留出过道」再选址。','warm'):'')+
-   (r.preferSurface?sub('优先比较图中能摆设备的台面，达标率可能低于空地。台面或供电不合适时，可点图指定其他位置。'):r.placement?sub(r.placement==='balanced'?'新位置避开标明的门口和禁放区。信号接近时优先考虑通行、台面和遮挡。':'新位置避开标明的门口和禁放区，按信号排序。'):'')+
+   (r.preferSurface?sub('优先比较图中能摆设备的台面，达标率可能低于空地。台面或供电不合适时，可点图指定其他位置。'):r.placement?sub(r.placement==='balanced'?'新位置避开标明的门口和禁放区。信号接近时优先考虑通行、台面和遮挡。':'新位置避开标明的门口和禁放区，按信号'+(o.stability?'和稳定性':'')+'排序。'):'')+
    '<div class="tight">'+choices+'</div>'+
    (best>=0?sub('预计位置难以摆准时，可留意「'+which(r.ranked[best],best)+'」。各方案可试移的方向不同，最低值只代表本次试算。'):'')+
    btn('experiment','compare','换频段或关上门，结论会变吗？','outline')+
@@ -7130,7 +7671,7 @@ const UI=(()=>{
  function content(s,v,m,ctx){
   if(v.busy)return section(stack(head('正在比较摆放位置')+'<div class="inline"><i class="spinner"></i><span id="checks">准备计算…</span></div>'+sub('已锁定设备、禁放区和设施限制会保留。')+btn('cancel','close','停止计算','outline')));
   if(v.results)return results(s,v);
-  if(v.tool==='moveMain')return placingMain(s,v);
+  if(v.tool==='moveMain')return placingMain(s,v,ctx);
   if(v.tool==='aps')return placing(s,v);
   if(v.probe)return probe(s,v,m,ctx);
   if(v.tool==='zones'||(v.tool==='items'&&v.item==='clutter')){
@@ -7915,6 +8456,160 @@ const Dialogs=(()=>{
     }
    });
   }
+  // Plan all stops before collecting RSSI. Only an explicit save mutates the
+  // project. Reserve coordinates, never invented readings, while choosing.
+  function guide(){
+   const {s,v,f}=A,level=s.floors.indexOf(f),prior=s.samples.filter(r=>!r.demo);
+   if(!s.enhanced)throw Error('请先开启增强模拟。');
+   const capacity=Home.limits.samples-prior.length;
+   if(!capacity)throw Error('读数已满。请先导出备份并清理旧记录。');
+   let i=v.dataAP,at=0,stops=[],batch=v.batch,source='',choices=[];
+   const keys=['guideDb1','guideDb2','guideDb3'];
+   const occupied=p=>f.items.some(t=>G.inRect(p,t));
+   const nearby=p=>s.aps.some(a=>a.floor===f.id&&G.dist(a,p)<.7);
+   const grid=A.walkGrid();
+   function plan(index,requested){
+    const ap=s.aps[index],reserved=[],cache=new Map(),next=[];
+    const walk=Measure.walkPlan(s,index,f.id,v.batch,p=>!occupied(p)&&!nearby(p)&&G.freePosition(f,p,.1));
+    const repeat=requested===undefined?
+     walk.sources.find(q=>q.name===v.from)||walk.sources[0]:walk.sources.find(q=>q.name===requested);
+    if(repeat)for(const point of repeat.points.slice(0,capacity))next.push({...point,values:['','','']});
+    const power=p=>{
+     const k=p.x+'|'+p.y+'|'+p.z;
+     if(!cache.has(k))cache.set(k,RF.power(A.ctx,ap,index,p,true));
+     return cache.get(k);
+    };
+    // Names link samples across batches, so a second walk must not reuse
+    // the first walk's identifiers for physically different locations.
+    const names=new Set(prior.map(q=>q.site));
+    let serial=1;
+    while(!repeat&&next.length<Math.min(capacity,6)){
+     const q=Measure.suggest({...s,samples:prior.concat(reserved)},index,grid,power,f.id);
+     if(!q)break;
+     const p={floor:f.id,x:q.x,y:q.y,z:s.rx},holdout=next.length>=4;
+     while(names.has('引导点'+serial))serial++;
+     next.push({p,holdout,site:'引导点'+serial++,values:['','','']});
+     reserved.push({...p,ap:ap.id,band:s.band,revision:s.revision,holdout});
+    }
+    if(!next.length)throw Error('本层找不到分散的空地。请换楼层，或在实测页手动点图记录。');
+    i=index;at=0;stops=next;batch=walk.batch;source=repeat?.name||'';choices=walk.sources;
+   }
+   function filled(q){return q.values.some(Boolean)}
+   function readings(q){
+    return q.values.filter(Boolean).map(t=>{
+     const text=t.replace('−','-'),value=-Math.abs(Number(text));
+     if(!/^-?\d+(?:\.\d+)?$/.test(text)||value< -120||value> -10)
+      throw Error('请填写 −120 到 −10 之间的 dBm 数字，如 −65 或 65。');
+     return value;
+    });
+   }
+   function finish(){
+    if(A.s!==s)throw Error('户型已变化，请重新开始测量。');
+    const rows=stops.flatMap(q=>readings(q).map(db=>Home.reading(s,i,q.p,db,{site:q.site,batch,holdout:q.holdout})));
+    if(!rows.length)throw Error('请至少填写一条读数。');
+    if(!A.merge(Measure.merge(s,rows)))return false;
+    A.v.dataAP=i;A.v.batch=batch;A.v.layers.data=true;
+    if(source){A.v.from=source;A.v.to=batch}
+    A.render();
+    return true;
+   }
+   function replacePoint(p){
+    if(source)throw Error('复测需保持原位置。可以跳过，或改为选择新测点。');
+    if(filled(stops[at]))throw Error('此点已有读数。要换位置，请先清空本点的读数。');
+    if(!G.freePosition(f,p,.3)||occupied(p)||nearby(p))throw Error('请点室内空地，避开家具、墙边和路由器。');
+    const used=prior.filter(r=>r.revision===s.revision&&r.ap===s.aps[i].id&&r.band===s.band&&r.floor===f.id);
+    if(used.some(r=>G.dist(r,p)<.55)||stops.some((q,j)=>j!==at&&G.dist(q.p,p)<.55))
+     throw Error('这里离其他测点太近，请相隔至少 55 厘米。');
+    stops[at].p=p;refresh();
+   }
+   function draw(){
+    const cv=$('guideMap');
+    const view=preview('guideMap',s,level,{aps:[s.aps[i]],layers:{bg:true,items:!f.bg,grid:false,sockets:false}});
+    const c=cv.getContext('2d');
+    function mark(q,j){
+     const p=view.screen(q.p),active=j===at,color=active?'#006d5c':filled(q)?'#175abc':'#526977';
+     if(active)Blueprint.circle(c,p,17,'#c2ffe9','#006d5c',1.5);
+     Blueprint.circle(c,p,active?13:10,color,'white',2);
+     Blueprint.text(c,String(j+1),p.x,p.y,active?14:11,'white',700);
+    }
+    stops.forEach((q,j)=>{if(j!==at)mark(q,j)});mark(stops[at],at);
+    cv.onclick=e=>{
+     const q=view.real(toLogical(e,view.width,view.height));
+     try{replacePoint({floor:f.id,x:q.x,y:q.y,z:s.rx})}catch(ex){error(ex)}
+    };
+   }
+   function progress(){
+    const last=at===stops.length-1,count=stops.filter(filled).length;
+    if(el('guideAp'))el('guideAp').disabled=count>0;
+    if(el('guideSource'))el('guideSource').disabled=count>0;
+    $('guideSkip').disabled=last||filled(stops[at]);
+    $('guideFinish').hidden=!count||last;
+    $('guideFinish').textContent='先存 '+count+' 点';
+    $('confirm').textContent=last?'保存 '+count+' 点':'下一点';
+    $('confirm').disabled=last&&!count;
+    $('guideNav').innerHTML=stops.map((q,j)=>btn('local:station'+j,'',(j+1)+(filled(q)?' ✓':''),j===at?'on':'',
+     'aria-label="第 '+(j+1)+' 点，'+(q.holdout?'独立验证':'校准')+(filled(q)?'，已填':'')+'" aria-pressed="'+(j===at)+'"')).join('');
+   }
+   function refresh(){
+    error('');
+    const {p,holdout,values}=stops[at],room=f.rooms.find(t=>G.inRect(p,t));
+    $('guidePosition').innerHTML=left('<b>第 '+(at+1)+' 点 · '+esc(room?.name||f.name)+'</b>',tag(holdout?'独立验证':'用于校准',holdout?'blue':'green'));
+    $('guideWhere').textContent='距图左 '+fmt(p.x,2)+' m，上边 '+fmt(p.y,2)+' m。'+(source?'在原地点复测，不能到达可跳过。':'点图内空地可换位置。');
+    $('guideRoute').innerHTML=choices.length?field('测量方式',sel('guideSource',[...choices.map(q=>[q.name,'复测「'+q.name+'」的原位置']),['','选择新测点']],source)):'';
+    $('guideRoute').hidden=!choices.length;
+    $('guideInfo').textContent='确认手机连着这台路由器的 '+s.band+' GHz，高度约 '+fmt(p.z,2)+' m。'+(source||batch!==v.batch?'保存为「'+batch+'」。':'');
+    const train=stops.filter(q=>!q.holdout).length;
+    $('guidePlan').textContent='本层 '+train+' 点校准，'+(stops.length-train)+' 点独立验证。'+(source?'保存后自动比较，建议每处测两次。':(train<4?'训练地点共需至少 4 个。':'')+'点编号可返回修改。');
+    keys.forEach((k,j)=>{el(k).value=values[j]});
+    progress();draw();
+   }
+   function move(j){
+    readings(stops[at]);at=j;refresh();
+    if(window.matchMedia('(pointer: fine)').matches)el(keys[0]).focus({preventScroll:true});
+   }
+   plan(i);
+   const device=s.aps.length>1?field('实际连接的设备',sel('guideAp',UI.apOpts(s),i)):tag(esc(s.aps[i].name));
+   const inputs=keys.map((k,j)=>field(j?'第 '+(j+1)+' 次（选填）':'信号 dBm',
+    '<input type="text" inputmode="numeric" autocomplete="off" data-field="'+k+'" placeholder="'+(j?'选填':'如 65')+'">')).join('');
+   show('引导测量 · '+s.band+' GHz','<div class="tight">'+
+    left('<b>'+esc(f.name)+'</b>',device)+
+    '<div id="guideRoute" hidden></div><div id="guideInfo" class="hint"></div>'+
+    '<div id="guidePosition" aria-live="polite"></div>'+canvas('guideMap','pickMap')+
+    '<div id="guideWhere" class="hint"></div>'+
+    '<div class="seg" id="guideNav"></div><div id="guidePlan" class="hint"></div>'+
+    trio(inputs)+left(sub('填 65 表示 −65 dBm。可隔几秒再读两次。'),btn('local:skip','','跳过','outline','id="guideSkip"'))+
+    (s.samples.some(q=>q.demo)?note('保存真实读数时将移除模拟读数。','warm'):'')+
+    '</div>',{
+    cancel:'取消不存',ok:'下一点',before:btn('local:finish','','先保存','soft','id="guideFinish"'),
+    load(){
+     refresh();
+     const cv=$('guideMap');
+     if(f.bg&&!A.getBg(f))A.fetchBg(f).then(img=>{if(img&&cv===$('guideMap'))draw()});
+    },
+    change(k){
+     if(k==='guideSource'){
+      try{plan(i,val(k));refresh()}finally{if(el(k))el(k).value=source}
+      return;
+     }
+     if(k!=='guideAp')return;
+     try{plan(+val(k));refresh()}finally{el(k).value=String(i)}
+    },
+    input(k){
+     if(!keys.includes(k))return;
+     error('');stops[at].values=keys.map(val);progress();
+    },
+    act(k){
+     if(k==='finish'){if(finish())close()}
+     else if(k==='skip')move(at+1);
+     else if(k.startsWith('station'))move(+k.slice(7));
+    },
+    save(){
+     if(at===stops.length-1)return finish();
+     if(!filled(stops[at]))throw Error('请先填一个信号值，或点「跳过」。');
+     move(at+1);return false;
+    }
+   });
+  }
   function record(p){
    const v=A.v,s=A.s,f=Home.floorOf(s,p.floor);
    const known=p.site||'',verify=p.holdout??v.holdout;
@@ -7996,7 +8691,8 @@ const Dialogs=(()=>{
     sub('此表比较信号余量。相同发射功率下覆盖更远的频段，实际吞吐量仍取决于干扰、带宽、收发能力等因素。')),{wide:true});
   }
   function help(fieldOnly=false){
-   const study='<ol><li>在设备页核对主路由和节点位置，选定当前 Wi-Fi 频段。实测页再选手机实际连接的那一台。</li><li>到书桌、房门、转角和楼梯附近测量。记录接收信号的 dBm 数字，在图中点同一位置填写。避免使用信号格数或测速值。</li><li>至少分散记录四个训练地点，可另留两个未参与训练的地点验证。相距小于 25 cm 的位置可能合并为一个地点。</li><li>调整路由器前把读数放在一个批次。移机后换批次，在同一地点、同一高度各测至少两次，再选择参考和对比批次。</li></ol>'+
+   const study=note('想少点几步？打开「增强模拟」后点「跟着测信号」。系统会在本层选点，填手机看到的 dBm 即可。搬动路由器后先在图上更新位置，再用引导复测。')+
+    '<ol><li>在设备页核对主路由和节点位置，选定当前 Wi-Fi 频段。实测页再选手机实际连接的那一台。</li><li>到书桌、房门、转角和楼梯附近测量。记录接收信号的 dBm 数字，在图中点同一位置填写。避免使用信号格数或测速值。</li><li>至少分散记录四个训练地点，可另留两个未参与训练的地点验证。相距小于 25 cm 的位置可能合并为一个地点。</li><li>调整路由器前把读数放在一个批次。移机后换批次，在同一地点、同一高度各测至少两次，再选择参考和对比批次。</li></ol>'+
     note('真实读数与模拟读数不能混合。改动墙体、足迹、楼高等结构会让旧记录转入历史。移动设备时保留采集时的坐标和功率。');
    if(fieldOnly){show('实测与复测',stack(study+sub('校准按设备和频段分别验证。查看独立验证误差，判断修正是否能推广到新位置。')+btn('csvTemplate','export','下载 CSV 模板','outline')));return}
    show('路由器放哪儿？ · 使用指南',stack(
@@ -8005,7 +8701,7 @@ const Dialogs=(()=>{
     more('建模规则和限制','<p>使用三维直达路径，合计距离、频段、朝向、墙体、开口、穿越的楼板和家具损耗。分区用于统计，命名为走廊、过道或卫浴等还会影响摆放建议。楼梯在本层脚下的楼板开口，楼层叠图拉开了垂直间距便于查看。</p><p>当前模拟同一频段。有线节点假设回程充足，无线节点只考虑主路由直连的一跳。没有模拟干扰、拥塞、漫游与完整多径，墙体等参数是可改的假设。</p><p>选址采用候选点搜索与细网格复核。预计达标率不能替代现场勘测或真实网速测试。</p>')+
     more('怎样用手机实测',study)+
     more('绘图与键盘','<p>鼠标滚轮或双指缩放，空格拖动平移。点选对象后拖动，箭头键每次移动 5 cm，Shift 加箭头移动 50 cm。矩形右下角可调大小。画墙时按 Alt 暂停吸附。</p><p>Esc 退出当前工具，Enter 完成外框，R 旋转设施，Delete 删除选中项。Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 下载项目，0 显示全图。</p>')+
-    sub('1.0 · 离线单文件 · 项目格式 2 · 仅在本机计算')),{wide:true,before:btn('examples','grid','试用示例','outline')+btn('new','plus','新建户型','primary')});
+    sub('1.1 · 离线单文件 · 项目格式 2 · 仅在本机计算')),{wide:true,before:btn('examples','grid','试用示例','outline')+btn('new','plus','新建户型','primary')});
   }
   function saveChoice(onSave){
    const {s,v}=A,r=v.results,q=r.ranked[v.rindex],name=UI.optionName(r,v.rindex);
@@ -8068,7 +8764,7 @@ const Dialogs=(()=>{
     (pos?more('中心参照的位置',sub(esc(pos))):'')+
     sub('中心方案沿用建议的楼层分配和放置限制，优先靠近各层面积重心。所有行均关闭实测修正以便比较，因此可能与已校准的结果页不同。')),{wide:true});
   }
-  return {wizard,audit,experiment,examples,blank,palette,addLevel,manageLevels,align,resize,tune,constraints,photo,pickSites,trace,facade,record,csv,privacy,scenarios,help,saveChoice,exportPanel,rename,show,close};
+  return {wizard,audit,experiment,examples,blank,palette,addLevel,manageLevels,align,resize,tune,constraints,photo,pickSites,trace,facade,guide,record,csv,privacy,scenarios,help,saveChoice,exportPanel,rename,show,close};
  }
  return {create};
 })();
@@ -8153,8 +8849,8 @@ const Report=(()=>{
   text(c,'坐标以各层画布左上角为原点，向右、向下为正。请核对安装点的供电、网线和摆放空间。',pad,bottom+45+lines*31,14,muted,500,'left');
   line(c,{x:pad,y:height-60},{x:W-pad,y:height-60},'#d7e3e6');
   const source=s.samples.some(r=>r.demo)?'含模拟读数':ctx.models.some(m=>m.use)?'含实测修正':'模型估算';
-  text(c,source+'  ·  达标率按面积估计，未模拟信道拥挤和实际网速，请现场复测。',pad,height-31,14,muted,500,'left');
-  text(c,'离线版  1.0',W-pad,height-31,14,muted,600,'right');
+  text(c,(s.enhanced?'增强模拟  ·  ':'')+source+'  ·  达标率按面积估计，未模拟信道拥挤和实际网速，请现场复测。',pad,height-31,14,muted,500,'left');
+  text(c,'离线版  1.1',W-pad,height-31,14,muted,600,'right');
   return out;
  }
  async function save(A,compare=false){
@@ -8172,9 +8868,9 @@ const Report=(()=>{
   const s=A.s,v=A.v,r=v.results,ctx=A.ctx,base=r?.base||{aps:s.aps,stats:E.stats(s,ctx)},next=r?.ranked[v.rindex],out=next||base;
   const {esc,tag,coord}=UI;
   const wrap=document.createElement('div');wrap.id='printout';
-  const title=(t,i)=>'<header><b>路由器放哪儿？　/　1.0</b><span>'+esc(s.name)+'　·　'+i+'</span></header><h2>'+esc(t)+'</h2>';
+  const title=(t,i)=>'<header><b>路由器放哪儿？　/　1.1</b><span>'+esc(s.name)+'　·　'+i+'</span></header><h2>'+esc(t)+'</h2>';
   const footer='<footer>基于简化传播模型与面积采样，不能替代现场勘测。设备坐标相对每层画布左上角，向右、向下为正。</footer>';
-  const info=s.band+' GHz　/　达标门槛 '+label(s.threshold)+' dBm　/　接收高 '+fmt(s.rx,2)+' m　/　距离指数 '+fmt(s.exponent,2)+'　/　'+(s.samples.some(q=>q.demo)?'模拟读数练习':ctx.models.some(q=>q.use)?'含实测修正':'未校准估算');
+  const info=(s.enhanced?'增强模拟　/　':'')+s.band+' GHz　/　达标门槛 '+label(s.threshold)+' dBm　/　接收高 '+fmt(s.rx,2)+' m　/　距离指数 '+fmt(s.exponent,2)+'　/　'+(s.samples.some(q=>q.demo)?'模拟读数练习':ctx.models.some(q=>q.use)?'含实测修正':'未校准估算');
   let page=0;
   const sheet=(name,html)=>{
    const p=document.createElement('article');p.innerHTML=title(name,++page)+html+footer;wrap.appendChild(p);return p;
@@ -8578,7 +9274,7 @@ const Interaction=(()=>{
    placement:placing&&v.mode==='plan'?sitePlan(f):null,
    rawPlan:photo&&!v.showLines,firstPin:(pin&&v.firstPin)||v.resume?.firstPin,inkHints:photo&&v.showLines?inkHints(f):null,
    draft,getBg,reflect:v.reflect,probe:v.probe,pathIndex:v.pathIndex,vertices:v.tool==='vertices',
-   dataAP:v.dataAP,suggest:v.suggest,moves:!!active(),original:v.original,ghost:v.ghost!==''?s.floors[+v.ghost]?.id:null};
+   dataAP:v.dataAP,history:v.tab==='data'&&!v.results,suggest:v.suggest,moves:!!active(),original:v.original,ghost:v.ghost!==''?s.floors[+v.ghost]?.id:null};
  }
  function draw(){
   if(!v)return;
@@ -8654,6 +9350,9 @@ const Interaction=(()=>{
   $('toolbar').innerHTML=UI.tools(v,s);
   $('mapBox').classList.toggle('placingMain',v.tool==='moveMain');
   $('autoPlace').hidden=!!v.results;
+  $('simSwitch').hidden=!!v.results;
+  $('enhanced').checked=!!s.enhanced;
+  $('enhanced').disabled=v.busy;
   $('autoPlace').disabled=v.busy;
   $('autoPlace').title=v.tool==='aps'?'保留现有设备，预览新路由器的位置':'按当前目标比较摆放位置，应用前不会改动设备';
   $('toolbar').hidden=!!v.results&&!stack||v.busy;
@@ -8838,6 +9537,17 @@ const Interaction=(()=>{
    return;
   }
   const t=Edit.field(s,v,k,value),q=Edit.locate(t,Home.floorOf(t,v.floor),sel);
+  if(k==='global.enhanced'){
+   // Only the RF model changes. Keep the current drawing, probe, original
+   // photo, map zoom and temporary router untouched for a direct comparison.
+   if(v.busy||v.results)throw Error('请先退出选址。');
+   const next=Home.validate(t),pristine=v.example&&s===checkpoint;
+   push(undo,snapshot());redo.length=0;s=next;v.suggest=null;
+   if(pristine)checkpoint=s;
+   calculate();schedule();render(true);
+   message(value?'已开启门洞绕射和稳定选址。实测校准可选。':'已恢复普通模拟，读数会保留。');
+   return;
+  }
   const ok=apply(t,{sel,tool:v.tool,stay:true,floor:q?.floor||v.floor,strict:scope==='obj'&&sel?.kind==='aps'});
   if(!ok)render(true);
  }
@@ -8882,8 +9592,20 @@ const Interaction=(()=>{
   const plan=Measure.merge(t,data);
   v.layers.data=true;apply({...t,samples:plan.samples},{tab:'data',notice:'已加入 '+plan.added+' 条模拟读数，仅供练习。'});
  }
+ function walkGrid(){
+  const f=floor(),img=getBg(f),grid=RF.gridFloor(s,f,750);
+  let picture;
+  if(img){
+   const cv=document.createElement('canvas'),scale=Math.min(52,1024/Math.max(f.w,f.h));
+   cv.width=Math.ceil(f.w*scale);cv.height=Math.ceil(f.h*scale);
+   const c=cv.getContext('2d');
+   c.drawImage(img,0,0,cv.width,cv.height);
+   picture=c.getImageData(0,0,cv.width,cv.height);
+  }
+  return Measure.walkGrid(s,f,grid,picture);
+ }
  function suggest(){
-  const i=v.dataAP,p=Measure.suggest(s,i,RF.gridFor(s,900),q=>RF.power(ctx,s.aps[i],i,q),v.floor);
+  const i=v.dataAP,p=Measure.suggest(s,i,s.enhanced?walkGrid():RF.gridFor(s,900),q=>RF.power(ctx,s.aps[i],i,q,!!s.enhanced),v.floor);
   if(!p)throw Error('本层没有找到适合的新测点。可以换楼层或手动点图记录。');
   if(v.mode==='stack')map.fit();
   v.mode='plan';v.layers.data=true;v.suggest=p;v.tool='select';v.tab='data';render(true);
@@ -9168,6 +9890,8 @@ const Interaction=(()=>{
     }
     case 'practice':return practice();
     case 'suggest':return suggest();
+    case 'startGuide':if(!s.enhanced)change('global.enhanced',true);return dialog.guide();
+    case 'guide':return dialog.guide();
     case 'useSuggest':return dialog.record(v.suggest);
     case 'clearData':
      if(ask('确认清空所有楼层和所有设备的 '+s.samples.length+' 条读数？如需留存，请先将它们导出。'))apply({...s,samples:[]},{tab:'data'});
@@ -9204,7 +9928,10 @@ const Interaction=(()=>{
    }
   }catch(e){fail(e);if(v)draw()}
  }
- const A={map,store,sitePlan,go,select,inspect,preview,apply,replace,merge,setTool,hidePopup,render,message,status,schedule,ask,getBg,fetchBg,draw,run,
+ // A newly drawn/imported floor plan inherits the switch. Opening a saved
+ // project via openFile always uses the value in that file, including legacy files.
+ const createProject=(input,...args)=>replace(s.enhanced?{...input,enhanced:true}:input,...args);
+ const A={map,store,sitePlan,go,select,inspect,preview,apply,replace:createProject,merge,setTool,hidePopup,render,message,status,schedule,ask,getBg,fetchBg,walkGrid,draw,run,
   record:p=>dialog.record(p),get s(){return s},get v(){return v},get f(){return floor()},get ctx(){return ctx},get m(){return shown()},get aps(){return aps()}};
  function boot(){
   const selectors=document.querySelectorAll('i[data-ic]');for(const i of selectors)i.outerHTML=icon(i.dataset.ic);

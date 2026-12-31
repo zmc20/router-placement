@@ -184,6 +184,18 @@ const UI=(()=>{
    left(sub('没有图片？'),btn('new','edit','填面积和房间数','link'))+
    left(sub('正在体验示例'),btn('examples','grid','换个示例','link'))+'</div>';
  }
+ function simulation(s,v,mode,model=null,inferred=0){
+  if(!s.enhanced)return mode==='data'?btn('startGuide','sample','开启增强模拟，跟着测信号','soft full'):'';
+  const open=floor(s,v).walls.some(w=>w.gaps.some(g=>g.kind==='open'));
+  const hint=mode==='data'?(model?.count?esc(model.reason):'自动选出测点。到图上标出的位置，填手机显示的信号值。'):
+   (open?'已考虑敞开门洞的绕射。':inferred?'':'本层未标敞开门洞，暂不计算门边绕射。')+
+   (inferred?'按 '+inferred+' 处墙端缺口估算绕射，请核对原图。':'')+
+   '选址会试移最多 25 厘米。'+(mode==='pin'?'':s.learn?'无需实测也能选址。':'实测修正已手动关闭。');
+  return '<div class="simOption">'+
+   left('<b>'+(mode==='data'?'引导测量':'增强模拟')+'</b>',mode==='pin'?'':btn('guide','sample','跟着测信号','link'))+
+   sub(hint)+(mode==='data'&&model?.holdoutCount?sub('独立验证 '+model.holdoutCount+' 处，平均误差 '+fmt(model.holdoutBefore)+' → '+fmt(model.holdoutApplied)+' dB。'):'')+
+   (mode==='view'&&model?.shifted&&!model.simulated?sub('这里不显示移机前的读数。点「跟着测信号」可回到原测点复测。'):'')+'</div>';
+ }
  function overview(s,v,m,ctx){
   const {rooms,floors,targets,links}=I.rank(s,m),weak=targets.filter(t=>t.value<s.threshold).length,models=ctx.models.filter(t=>t.use).length;
   const demo=s.samples.some(q=>q.demo),summary=head('全屋预测',tag(demo?'模拟读数':models?'实测修正 '+models+' 台':'模型估算',demo?'warn':models?'green':''))+gap(band(s))+
@@ -196,7 +208,7 @@ const UI=(()=>{
   const points=head('常用点'+(targets.length?' · '+targets.length:''),targets.length?tag(weak?weak+' 处偏弱':'全部达标',weak?'warn':'green'):btn('tool:targets','plus','添加','link'))+
    (targets.length?list(targets.map(t=>btn('path:'+t.i,'','<span class="grow"><strong>'+esc(t.name)+'</strong>'+(s.floors.length>1?' <small>'+esc(I.where(s,t))+'</small>':'')+bar(t.value,s)+'</span>'+val(dBm(t.value),t.value<s.threshold?'red':'green')+icon('right'),'entry')).join('')):gap(sub('标出书桌和床头等位置，就能单独比较信号。')));
   const rs=head('房间达标率',btn('layerRooms','room',v.layers.rooms?'隐藏分区':'标在图上','link'))+list(rooms.map(r=>btn('weakRoom:'+r.floor+':'+r.i,'','<span class="grow"><strong>'+esc(r.name)+'</strong> '+(s.floors.length>1?'<small>'+esc(floors.find(q=>q.i===r.floor).name)+'</small>':'')+progress(r.coverage)+'</span>'+val(pct(r.coverage))+icon('right'),'entry')).join(''));
-  return nextStep(s,v)+section(summary)+siteControls(s,v)+section(rec)+levels+section(points)+(rooms.length?section(rs):'')+
+  return nextStep(s,v)+section(summary+simulation(s,v,'view',ctx.models[v.dataAP],ctx.world.byId.get(v.floor)?.inferred))+siteControls(s,v)+section(rec)+levels+section(points)+(rooms.length?section(rs):'')+
    section(stack(head('进一步比较')+group(btn('scenarios','compare','情景比较','outline')+btn('moreAP','ap','试加设备','outline',s.aps.length>=8?'disabled':''))+sub('达标率按各层轮廓面积加权。无线中继按入户链路和终端链路中较弱的一段估算。结果不等于实际网速。')));
  }
  function progress(v){
@@ -234,13 +246,14 @@ const UI=(()=>{
   const choice=(type,name)=>btn('connect:'+type,type==='mesh'?'ap':'cable',name,type===v.apType?'soft':'outline','aria-pressed="'+(type===v.apType)+'"');
   return '<div class="btns connections">'+choice('mesh','无线连接')+choice('wired','网线连接')+'</div>';
  }
- function placingMain(s,v){
+ function placingMain(s,v,ctx){
   const f=floor(s,v),image=!!f.bg,lines=f.walls.length;
   const status=lines?'已标出 '+lines+' 面内墙':'本层暂无内墙';
   const check=lines?'按墙体材料、厚度、门窗、距离和频段估算信号。点「修改户型」可核对实际墙材。':'当前按无内墙估算，覆盖可能偏高。请先核对墙线。';
   return section(stack(head('标出主路由的位置')+
    '<div class="placeRouter">'+icon('target')+'<b>在'+(image?'原图':'图')+'上点一下，查看这里放路由器的效果</b></div>'+
    sub(v.firstPin?'虚线圆圈是临时位置。标出你家的实际位置，方便和推荐方案比较。':'点击会移动现有主路由。其他设备和墙线保持原位。')+
+   simulation(s,v,'pin',null,ctx.world.byId.get(v.floor)?.inferred)+
    btn('run','search',v.firstPin?'还没装？帮我自动选址':'自动选址','primary full')))+
    siteControls(s,v,true)+
    section(stack(head(status,btn('tab:edit','edit','修改户型','link'))+
@@ -337,6 +350,9 @@ const UI=(()=>{
 
  function probe(s,v,m,ctx){
   const p=v.probe,r=RF.at(ctx,s.aps,m.backs,p,true),i=v.pathIndex??r.index,d=r.links[i],a=s.aps[i];
+  const around=s.enhanced?PlanSearch.neighbours(Home.floorOf(s,p.floor),p)
+   .map(q=>Math.min(d.back,RF.power(ctx,a,i,q))):[];
+  const low=Math.min(d.net,...around),high=Math.max(d.net,...around);
   const path=d.hits.map(h=>btn('pathFloor:'+s.floors.findIndex(f=>f.id===h.floor),'','<span class="grow">'+esc(h.name)+(s.floors.length>1?' <small>'+esc(I.where(s,h))+'</small>':'')+'</span>'+val('−'+fmt(h.loss)+' dB'),'entry')).join('');
   const keys=r.links.map((q,j)=>btn('pathIndex:'+j,'ap','<span class="grow">'+esc(s.aps[j].name)+(j===r.index?' '+tag('推荐连接','green'):'')+'</span>'+val(dBm(q.net),q.net<s.threshold?'red':'green'),i===j?'entry on':'entry')).join('');
   const canReflect=a.floor===p.floor,path2=v.reflect&&canReflect?RF.reflections(ctx,a,p)[0]:null;
@@ -344,6 +360,10 @@ const UI=(()=>{
    left('<b>'+esc(p.name||I.where(s,p))+'</b>',tag((p.name?esc(I.where(s,p))+' ':'')+coord(p)))+
    left('<span class="num">'+label(d.net)+'<span class="unit">dBm</span></span>',status(d.net,s))+
    sub('模型估算，'+(Math.abs(d.net-s.threshold)<.05?'接近目标':'比目标'+(d.net>s.threshold?'高 ':'低 ')+fmt(Math.abs(d.net-s.threshold))+' dB')+'。点击其他位置继续查看。')+
+   (around.length?note('保持连接「'+esc(a.name)+'」，这里和周围 25 厘米的 '+around.length+' 个位置预计为 '+fmt(low)+' ～ '+fmt(high)+' dBm。'+
+    (low<s.threshold&&high>=s.threshold?'轻微移动就可能跨过达标线。':''),low<s.threshold&&high>=s.threshold?'warm':''):'')+
+   (d.hits.some(h=>h.diffraction)?note((d.hits.some(h=>h.inferred)?'已估算墙端缺口的绕射，请核对图上缺口是否敞开。':'信号路径靠近敞开门洞，已按门边绕射估算。')+'图中虚线仍是直线参考。'+
+    d.hits.filter(h=>h.diffraction).map(h=>detail('该处损耗 · 直线 → 增强',fmt(h.straight)+' → '+fmt(h.loss)+' dB')).join('')):'')+
    (floor(s,v).bg&&floor(s,v).walls.length?btn('rebuildPhoto','image','墙线和图片不符？用此图新建','soft full'):'')+
    (d.back<d.value?note('终端接收约 '+label(d.value)+' dBm，无线回程约 '+label(d.back)+' dBm。当前受回程限制。','warm'):'')+
    field('观察高度 (m)',inp('v.probeZ',p.z,.1,Home.floorOf(s,p.floor).rise-.05))+
@@ -377,6 +397,8 @@ const UI=(()=>{
     '<div class="tablewrap"><table><thead><tr><th>地点</th><th>参考</th><th>复测</th><th>差值</th></tr></thead><tbody>'+pair.pairs.map(q=>'<tr><td>'+esc(q.site||I.where(s,q)+' '+coord(q))+'</td><td>'+fmt(q.before)+'</td><td>'+fmt(q.after)+'</td><td>'+delta(q.diff)+'</td></tr>').join('')+'</tbody></table></div>':'')+note(esc(pair.reason),pair.uncertain?'warm':'good');
   const rows=cur.reverse().map(q=>btn('pick:samples:'+q.j,'','<span class="grow"><strong>'+esc(q.site||I.where(s,q))+' '+coord(q)+'</strong><small class="subtext">'+esc(q.batch)+' · '+(q.revision!==s.revision?'旧户型':q.holdout?'独立验证':'训练')+'</small></span>'+val(dBm(q.value))+icon('right'),'entry')).join('');
   return section(stack(head('现场测量',btn('fieldHelp','help','怎么测','link'))+
+   simulation(s,v,'data',model)+
+   (s.enhanced&&pair.pairs.length?note(esc(pair.from)+' → '+esc(pair.to)+'，'+pair.pairs.length+' 个相同地点平均变化 '+delta(pair.delta)+' dB。'+esc(pair.reason),pair.uncertain?'warm':'good'):'')+
    (demo?note('练习模式 · 当前项目只含模拟读数。录入第一条真实读数前会请你确认移除模拟记录。','warm'):'')+
    band(s)+field('确认手机实际连接的设备',sel('v.dataAP',apOpts(s),i))+field('新读数批次',nameInp('v.batch',v.batch,32))+attach(v.holdout,'v.holdout','把新地点单独留作验证')+
    group(btn('tool:samples','sample',v.tool==='samples'?'点击地图录入':'点图录入','primary')+btn('suggest','target','建议测点','outline'))+
@@ -384,10 +406,14 @@ const UI=(()=>{
    sub('记录手机显示的负数信号值，单位 dBm。无线中继录终端直收值。')))+
    section(stack(head('校准检验',tag(model.use?'修正已启用':'基础模型',model.use?'green':''))+
     left('读数 '+model.count+' 条',model.m+' 个训练地点')+
+    (s.enhanced&&model.m>=4?detail(model.use?'当前修正':'候选修正',esc(model.methodName)):'')+
+    (model.repeatOutliers?sub('已忽略 '+model.repeatOutliers+' 条明显偏离的重复读数，原始记录保留。'):'')+
     (model.stale?sub('另有 '+model.stale+' 条旧布局记录未用于校准。'):'')+
     (model.shifted?sub('包含移机前的读数，按采集时的发射位置计算。'):'')+
     (model.wide?note('合并地点中最大跨度 '+fmt(model.maxSpan,2)+' m，请核对编号与位置。','warm'):'')+
     (Number.isFinite(model.before)?detail('留点误差 · 基础 → 候选',fmt(model.before)+' → '+fmt(model.after)+' dB'):'')+
+    (model.txCheck?detail('换位置检验 · 基础 → 候选',fmt(model.txCheck.before)+' → '+fmt(model.txCheck.after)+' dB'):
+     s.enhanced&&model.use?sub('暂未验证移动路由器后的效果。移动后可在原处复测。'):'')+
     (model.holdoutCount?detail('独立验证 · 基础 → 现用',fmt(model.holdoutBefore)+' → '+fmt(model.holdoutApplied)+' dB')+
     (model.holdoutAfter>model.holdoutBefore?note('候选校准在独立地点的误差变大。建议补测，或暂时关闭修正。','warm'):''):sub('尚无独立验证结果。'))+
     note(esc(model.reason),model.use?'good':'')+attach(s.learn,'global.learn','对通过留点检验的设备启用修正')+
@@ -406,6 +432,7 @@ const UI=(()=>{
  }
  function canKeep(r,q){
   if(easier(r,q))return false;
+  if(q.stability&&r.base.stability&&q.stability.loss<r.base.stability.loss-.05)return false;
   return (q.validCurrent??r.validCurrent)&&Math.abs(I.value(q.stats,r.goal)-I.value(r.base.stats,r.goal))<.05;
  }
  function needsStand(s,r,q){
@@ -426,12 +453,13 @@ const UI=(()=>{
   const tied=canKeep(r,o);
   const add=o.aps.length>s.aps.length;
   const message=r.temporary?'从系统临时位置开始比较。先标出家中主路由的位置，才能与实际摆放方案对比。':v.original?'正在查看原位置。点方案切换预览。':
+   o.stability&&b.stability&&o.stability.loss<b.stability.loss-.05&&Math.abs(d)<.05?'指标接近，建议方案在位置偏移时更稳定。':
    easier(r,o)&&!add&&Math.abs(d)<.05?'覆盖指标接近，建议位置更方便摆放。':
    tied?(add?'按这个目标，暂时不用加设备。':'按这个目标，保留原位置就好。'):
    add?'现有位置不变。应用后才会添加新路由器。':'正在预览'+esc(name)+'，还没有改动原位置。';
   const choices=r.ranked.map((p,i)=>{
    const t=p.sensitivity;
-   const low=t?.count&&t.goal===g?sub('试移 25 cm · 最低 '+I.toleranceValue(t.low,g)+(i===best?'　'+tag('最低值较高','green'):'')):'';
+   const low=t?.count&&t.goal===g?sub('试移 '+I.trialDistance(t)+' · 最低 '+I.toleranceValue(t.low,g)+(i===best?'　'+tag('最低值较高','green'):'')):'';
    const selected=numbers(p);
    return btn('choice:'+i,'',left('<b>'+which(p,i)+(r.preferSurface&&!r.extended&&!r.decision&&s.aps.length===1?(p.supported?' · 有候选台面':' · 需确认支撑'):'')+(selected.length?' · 点位 '+selected.join('、'):'')+'</b>',tag(I.unit(p.stats,g),i===v.rindex?'green':''))+
     sub('全屋 '+pct(p.stats.coverage)+' · '+(s.targets.length?'最弱常用点':'较弱区域')+' '+label(p.stats.min)+' dBm')+low,'card pick'+(!v.original&&v.rindex===i?' on':''),'aria-pressed="'+(!v.original&&v.rindex===i)+'"');
@@ -465,13 +493,15 @@ const UI=(()=>{
    '<div class="outcome" role="status">'+left('<b>'+(r.temporary?'临时位置':'原位置')+' → '+esc(name)+'</b>',tag(I.change(I.value(b.stats,g),I.value(m,g),I.percent(g)),d<-.05?'warn':'green'))+
    '<strong>'+I.unit(b.stats,g)+' → '+I.unit(m,g)+'</strong>'+
    sub(message)+'</div>'+
+   (o.stability&&!v.original?note('<b>增强模拟</b> · '+esc(I.stabilitySummary(r,v.rindex))+
+    more('怎样判断稳定性？',sub(esc(I.stabilityNote(o,g))))):'')+
    (r.decision?note(esc(I.advice(s,r)))+r.unavailable.map(t=>note(esc(t),'warm')).join(''):'')+
    (uncertain&&!v.original?note(reason+'图上未确认这里有合适的台面或墙架。请先核对支撑和电源，或点图指定能放的位置。','warm'):'')+
    (reviews.length?reviews[0]+(reviews.length>1?more('其他设备的摆放条件',reviews.slice(1).join('')):''):'')+
    (r.sites?sub('仅从你指定的 '+r.sites.length+' 个位置选择。点位仅用于本轮比较，应用后只保存设备位置。'):'')+
    siteButton(s,v)+
    (checkDoors?note('底图上有楼层未标门口，请对照原图检查开门和过道。挡路时可用「留出过道」再选址。','warm'):'')+
-   (r.preferSurface?sub('优先比较图中能摆设备的台面，达标率可能低于空地。台面或供电不合适时，可点图指定其他位置。'):r.placement?sub(r.placement==='balanced'?'新位置避开标明的门口和禁放区。信号接近时优先考虑通行、台面和遮挡。':'新位置避开标明的门口和禁放区，按信号排序。'):'')+
+   (r.preferSurface?sub('优先比较图中能摆设备的台面，达标率可能低于空地。台面或供电不合适时，可点图指定其他位置。'):r.placement?sub(r.placement==='balanced'?'新位置避开标明的门口和禁放区。信号接近时优先考虑通行、台面和遮挡。':'新位置避开标明的门口和禁放区，按信号'+(o.stability?'和稳定性':'')+'排序。'):'')+
    '<div class="tight">'+choices+'</div>'+
    (best>=0?sub('预计位置难以摆准时，可留意「'+which(r.ranked[best],best)+'」。各方案可试移的方向不同，最低值只代表本次试算。'):'')+
    btn('experiment','compare','换频段或关上门，结论会变吗？','outline')+
@@ -488,7 +518,7 @@ const UI=(()=>{
  function content(s,v,m,ctx){
   if(v.busy)return section(stack(head('正在比较摆放位置')+'<div class="inline"><i class="spinner"></i><span id="checks">准备计算…</span></div>'+sub('已锁定设备、禁放区和设施限制会保留。')+btn('cancel','close','停止计算','outline')));
   if(v.results)return results(s,v);
-  if(v.tool==='moveMain')return placingMain(s,v);
+  if(v.tool==='moveMain')return placingMain(s,v,ctx);
   if(v.tool==='aps')return placing(s,v);
   if(v.probe)return probe(s,v,m,ctx);
   if(v.tool==='zones'||(v.tool==='items'&&v.item==='clutter')){

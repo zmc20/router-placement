@@ -115,7 +115,10 @@ const Placement=(()=>{
   const free=shelfSpace(r);
   if(tooSmall(r))return false;
   if(automatic&&(Math.abs(end-Math.min(.25,free/2))>.003||depth<D/2-.01))return false;
-  return end>=.11&&depth>=.095&&depth>=D/2-.035&&end<=Math.min(.32,free-.11);
+  // Coordinates are metres. An exact shelf boundary should be identical
+  // whether the cabinet is next to the origin or several metres away.
+  const eps=1e-8;
+  return end>=.11-eps&&depth>=.095-eps&&depth>=D/2-.035-eps&&end<=Math.min(.32,free-.11)+eps;
  }
  function prepare(f){
   const doors=entrances(f),boundary=R.edges(f.outline);

@@ -69,7 +69,7 @@
    placement:placing&&v.mode==='plan'?sitePlan(f):null,
    rawPlan:photo&&!v.showLines,firstPin:(pin&&v.firstPin)||v.resume?.firstPin,inkHints:photo&&v.showLines?inkHints(f):null,
    draft,getBg,reflect:v.reflect,probe:v.probe,pathIndex:v.pathIndex,vertices:v.tool==='vertices',
-   dataAP:v.dataAP,suggest:v.suggest,moves:!!active(),original:v.original,ghost:v.ghost!==''?s.floors[+v.ghost]?.id:null};
+   dataAP:v.dataAP,history:v.tab==='data'&&!v.results,suggest:v.suggest,moves:!!active(),original:v.original,ghost:v.ghost!==''?s.floors[+v.ghost]?.id:null};
  }
  function draw(){
   if(!v)return;
@@ -145,6 +145,9 @@
   $('toolbar').innerHTML=UI.tools(v,s);
   $('mapBox').classList.toggle('placingMain',v.tool==='moveMain');
   $('autoPlace').hidden=!!v.results;
+  $('simSwitch').hidden=!!v.results;
+  $('enhanced').checked=!!s.enhanced;
+  $('enhanced').disabled=v.busy;
   $('autoPlace').disabled=v.busy;
   $('autoPlace').title=v.tool==='aps'?'保留现有设备，预览新路由器的位置':'按当前目标比较摆放位置，应用前不会改动设备';
   $('toolbar').hidden=!!v.results&&!stack||v.busy;
@@ -329,6 +332,17 @@
    return;
   }
   const t=Edit.field(s,v,k,value),q=Edit.locate(t,Home.floorOf(t,v.floor),sel);
+  if(k==='global.enhanced'){
+   // Only the RF model changes. Keep the current drawing, probe, original
+   // photo, map zoom and temporary router untouched for a direct comparison.
+   if(v.busy||v.results)throw Error('请先退出选址。');
+   const next=Home.validate(t),pristine=v.example&&s===checkpoint;
+   push(undo,snapshot());redo.length=0;s=next;v.suggest=null;
+   if(pristine)checkpoint=s;
+   calculate();schedule();render(true);
+   message(value?'已开启门洞绕射和稳定选址。实测校准可选。':'已恢复普通模拟，读数会保留。');
+   return;
+  }
   const ok=apply(t,{sel,tool:v.tool,stay:true,floor:q?.floor||v.floor,strict:scope==='obj'&&sel?.kind==='aps'});
   if(!ok)render(true);
  }
@@ -373,8 +387,20 @@
   const plan=Measure.merge(t,data);
   v.layers.data=true;apply({...t,samples:plan.samples},{tab:'data',notice:'已加入 '+plan.added+' 条模拟读数，仅供练习。'});
  }
+ function walkGrid(){
+  const f=floor(),img=getBg(f),grid=RF.gridFloor(s,f,750);
+  let picture;
+  if(img){
+   const cv=document.createElement('canvas'),scale=Math.min(52,1024/Math.max(f.w,f.h));
+   cv.width=Math.ceil(f.w*scale);cv.height=Math.ceil(f.h*scale);
+   const c=cv.getContext('2d');
+   c.drawImage(img,0,0,cv.width,cv.height);
+   picture=c.getImageData(0,0,cv.width,cv.height);
+  }
+  return Measure.walkGrid(s,f,grid,picture);
+ }
  function suggest(){
-  const i=v.dataAP,p=Measure.suggest(s,i,RF.gridFor(s,900),q=>RF.power(ctx,s.aps[i],i,q),v.floor);
+  const i=v.dataAP,p=Measure.suggest(s,i,s.enhanced?walkGrid():RF.gridFor(s,900),q=>RF.power(ctx,s.aps[i],i,q,!!s.enhanced),v.floor);
   if(!p)throw Error('本层没有找到适合的新测点。可以换楼层或手动点图记录。');
   if(v.mode==='stack')map.fit();
   v.mode='plan';v.layers.data=true;v.suggest=p;v.tool='select';v.tab='data';render(true);
@@ -659,6 +685,8 @@
     }
     case 'practice':return practice();
     case 'suggest':return suggest();
+    case 'startGuide':if(!s.enhanced)change('global.enhanced',true);return dialog.guide();
+    case 'guide':return dialog.guide();
     case 'useSuggest':return dialog.record(v.suggest);
     case 'clearData':
      if(ask('确认清空所有楼层和所有设备的 '+s.samples.length+' 条读数？如需留存，请先将它们导出。'))apply({...s,samples:[]},{tab:'data'});
@@ -695,7 +723,10 @@
    }
   }catch(e){fail(e);if(v)draw()}
  }
- const A={map,store,sitePlan,go,select,inspect,preview,apply,replace,merge,setTool,hidePopup,render,message,status,schedule,ask,getBg,fetchBg,draw,run,
+ // A newly drawn/imported floor plan inherits the switch. Opening a saved
+ // project via openFile always uses the value in that file, including legacy files.
+ const createProject=(input,...args)=>replace(s.enhanced?{...input,enhanced:true}:input,...args);
+ const A={map,store,sitePlan,go,select,inspect,preview,apply,replace:createProject,merge,setTool,hidePopup,render,message,status,schedule,ask,getBg,fetchBg,walkGrid,draw,run,
   record:p=>dialog.record(p),get s(){return s},get v(){return v},get f(){return floor()},get ctx(){return ctx},get m(){return shown()},get aps(){return aps()}};
  function boot(){
   const selectors=document.querySelectorAll('i[data-ic]');for(const i of selectors)i.outerHTML=icon(i.dataset.ic);

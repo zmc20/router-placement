@@ -740,6 +740,160 @@ const Dialogs=(()=>{
     }
    });
   }
+  // Plan all stops before collecting RSSI. Only an explicit save mutates the
+  // project. Reserve coordinates, never invented readings, while choosing.
+  function guide(){
+   const {s,v,f}=A,level=s.floors.indexOf(f),prior=s.samples.filter(r=>!r.demo);
+   if(!s.enhanced)throw Error('请先开启增强模拟。');
+   const capacity=Home.limits.samples-prior.length;
+   if(!capacity)throw Error('读数已满。请先导出备份并清理旧记录。');
+   let i=v.dataAP,at=0,stops=[],batch=v.batch,source='',choices=[];
+   const keys=['guideDb1','guideDb2','guideDb3'];
+   const occupied=p=>f.items.some(t=>G.inRect(p,t));
+   const nearby=p=>s.aps.some(a=>a.floor===f.id&&G.dist(a,p)<.7);
+   const grid=A.walkGrid();
+   function plan(index,requested){
+    const ap=s.aps[index],reserved=[],cache=new Map(),next=[];
+    const walk=Measure.walkPlan(s,index,f.id,v.batch,p=>!occupied(p)&&!nearby(p)&&G.freePosition(f,p,.1));
+    const repeat=requested===undefined?
+     walk.sources.find(q=>q.name===v.from)||walk.sources[0]:walk.sources.find(q=>q.name===requested);
+    if(repeat)for(const point of repeat.points.slice(0,capacity))next.push({...point,values:['','','']});
+    const power=p=>{
+     const k=p.x+'|'+p.y+'|'+p.z;
+     if(!cache.has(k))cache.set(k,RF.power(A.ctx,ap,index,p,true));
+     return cache.get(k);
+    };
+    // Names link samples across batches, so a second walk must not reuse
+    // the first walk's identifiers for physically different locations.
+    const names=new Set(prior.map(q=>q.site));
+    let serial=1;
+    while(!repeat&&next.length<Math.min(capacity,6)){
+     const q=Measure.suggest({...s,samples:prior.concat(reserved)},index,grid,power,f.id);
+     if(!q)break;
+     const p={floor:f.id,x:q.x,y:q.y,z:s.rx},holdout=next.length>=4;
+     while(names.has('引导点'+serial))serial++;
+     next.push({p,holdout,site:'引导点'+serial++,values:['','','']});
+     reserved.push({...p,ap:ap.id,band:s.band,revision:s.revision,holdout});
+    }
+    if(!next.length)throw Error('本层找不到分散的空地。请换楼层，或在实测页手动点图记录。');
+    i=index;at=0;stops=next;batch=walk.batch;source=repeat?.name||'';choices=walk.sources;
+   }
+   function filled(q){return q.values.some(Boolean)}
+   function readings(q){
+    return q.values.filter(Boolean).map(t=>{
+     const text=t.replace('−','-'),value=-Math.abs(Number(text));
+     if(!/^-?\d+(?:\.\d+)?$/.test(text)||value< -120||value> -10)
+      throw Error('请填写 −120 到 −10 之间的 dBm 数字，如 −65 或 65。');
+     return value;
+    });
+   }
+   function finish(){
+    if(A.s!==s)throw Error('户型已变化，请重新开始测量。');
+    const rows=stops.flatMap(q=>readings(q).map(db=>Home.reading(s,i,q.p,db,{site:q.site,batch,holdout:q.holdout})));
+    if(!rows.length)throw Error('请至少填写一条读数。');
+    if(!A.merge(Measure.merge(s,rows)))return false;
+    A.v.dataAP=i;A.v.batch=batch;A.v.layers.data=true;
+    if(source){A.v.from=source;A.v.to=batch}
+    A.render();
+    return true;
+   }
+   function replacePoint(p){
+    if(source)throw Error('复测需保持原位置。可以跳过，或改为选择新测点。');
+    if(filled(stops[at]))throw Error('此点已有读数。要换位置，请先清空本点的读数。');
+    if(!G.freePosition(f,p,.3)||occupied(p)||nearby(p))throw Error('请点室内空地，避开家具、墙边和路由器。');
+    const used=prior.filter(r=>r.revision===s.revision&&r.ap===s.aps[i].id&&r.band===s.band&&r.floor===f.id);
+    if(used.some(r=>G.dist(r,p)<.55)||stops.some((q,j)=>j!==at&&G.dist(q.p,p)<.55))
+     throw Error('这里离其他测点太近，请相隔至少 55 厘米。');
+    stops[at].p=p;refresh();
+   }
+   function draw(){
+    const cv=$('guideMap');
+    const view=preview('guideMap',s,level,{aps:[s.aps[i]],layers:{bg:true,items:!f.bg,grid:false,sockets:false}});
+    const c=cv.getContext('2d');
+    function mark(q,j){
+     const p=view.screen(q.p),active=j===at,color=active?'#006d5c':filled(q)?'#175abc':'#526977';
+     if(active)Blueprint.circle(c,p,17,'#c2ffe9','#006d5c',1.5);
+     Blueprint.circle(c,p,active?13:10,color,'white',2);
+     Blueprint.text(c,String(j+1),p.x,p.y,active?14:11,'white',700);
+    }
+    stops.forEach((q,j)=>{if(j!==at)mark(q,j)});mark(stops[at],at);
+    cv.onclick=e=>{
+     const q=view.real(toLogical(e,view.width,view.height));
+     try{replacePoint({floor:f.id,x:q.x,y:q.y,z:s.rx})}catch(ex){error(ex)}
+    };
+   }
+   function progress(){
+    const last=at===stops.length-1,count=stops.filter(filled).length;
+    if(el('guideAp'))el('guideAp').disabled=count>0;
+    if(el('guideSource'))el('guideSource').disabled=count>0;
+    $('guideSkip').disabled=last||filled(stops[at]);
+    $('guideFinish').hidden=!count||last;
+    $('guideFinish').textContent='先存 '+count+' 点';
+    $('confirm').textContent=last?'保存 '+count+' 点':'下一点';
+    $('confirm').disabled=last&&!count;
+    $('guideNav').innerHTML=stops.map((q,j)=>btn('local:station'+j,'',(j+1)+(filled(q)?' ✓':''),j===at?'on':'',
+     'aria-label="第 '+(j+1)+' 点，'+(q.holdout?'独立验证':'校准')+(filled(q)?'，已填':'')+'" aria-pressed="'+(j===at)+'"')).join('');
+   }
+   function refresh(){
+    error('');
+    const {p,holdout,values}=stops[at],room=f.rooms.find(t=>G.inRect(p,t));
+    $('guidePosition').innerHTML=left('<b>第 '+(at+1)+' 点 · '+esc(room?.name||f.name)+'</b>',tag(holdout?'独立验证':'用于校准',holdout?'blue':'green'));
+    $('guideWhere').textContent='距图左 '+fmt(p.x,2)+' m，上边 '+fmt(p.y,2)+' m。'+(source?'在原地点复测，不能到达可跳过。':'点图内空地可换位置。');
+    $('guideRoute').innerHTML=choices.length?field('测量方式',sel('guideSource',[...choices.map(q=>[q.name,'复测「'+q.name+'」的原位置']),['','选择新测点']],source)):'';
+    $('guideRoute').hidden=!choices.length;
+    $('guideInfo').textContent='确认手机连着这台路由器的 '+s.band+' GHz，高度约 '+fmt(p.z,2)+' m。'+(source||batch!==v.batch?'保存为「'+batch+'」。':'');
+    const train=stops.filter(q=>!q.holdout).length;
+    $('guidePlan').textContent='本层 '+train+' 点校准，'+(stops.length-train)+' 点独立验证。'+(source?'保存后自动比较，建议每处测两次。':(train<4?'训练地点共需至少 4 个。':'')+'点编号可返回修改。');
+    keys.forEach((k,j)=>{el(k).value=values[j]});
+    progress();draw();
+   }
+   function move(j){
+    readings(stops[at]);at=j;refresh();
+    if(window.matchMedia('(pointer: fine)').matches)el(keys[0]).focus({preventScroll:true});
+   }
+   plan(i);
+   const device=s.aps.length>1?field('实际连接的设备',sel('guideAp',UI.apOpts(s),i)):tag(esc(s.aps[i].name));
+   const inputs=keys.map((k,j)=>field(j?'第 '+(j+1)+' 次（选填）':'信号 dBm',
+    '<input type="text" inputmode="numeric" autocomplete="off" data-field="'+k+'" placeholder="'+(j?'选填':'如 65')+'">')).join('');
+   show('引导测量 · '+s.band+' GHz','<div class="tight">'+
+    left('<b>'+esc(f.name)+'</b>',device)+
+    '<div id="guideRoute" hidden></div><div id="guideInfo" class="hint"></div>'+
+    '<div id="guidePosition" aria-live="polite"></div>'+canvas('guideMap','pickMap')+
+    '<div id="guideWhere" class="hint"></div>'+
+    '<div class="seg" id="guideNav"></div><div id="guidePlan" class="hint"></div>'+
+    trio(inputs)+left(sub('填 65 表示 −65 dBm。可隔几秒再读两次。'),btn('local:skip','','跳过','outline','id="guideSkip"'))+
+    (s.samples.some(q=>q.demo)?note('保存真实读数时将移除模拟读数。','warm'):'')+
+    '</div>',{
+    cancel:'取消不存',ok:'下一点',before:btn('local:finish','','先保存','soft','id="guideFinish"'),
+    load(){
+     refresh();
+     const cv=$('guideMap');
+     if(f.bg&&!A.getBg(f))A.fetchBg(f).then(img=>{if(img&&cv===$('guideMap'))draw()});
+    },
+    change(k){
+     if(k==='guideSource'){
+      try{plan(i,val(k));refresh()}finally{if(el(k))el(k).value=source}
+      return;
+     }
+     if(k!=='guideAp')return;
+     try{plan(+val(k));refresh()}finally{el(k).value=String(i)}
+    },
+    input(k){
+     if(!keys.includes(k))return;
+     error('');stops[at].values=keys.map(val);progress();
+    },
+    act(k){
+     if(k==='finish'){if(finish())close()}
+     else if(k==='skip')move(at+1);
+     else if(k.startsWith('station'))move(+k.slice(7));
+    },
+    save(){
+     if(at===stops.length-1)return finish();
+     if(!filled(stops[at]))throw Error('请先填一个信号值，或点「跳过」。');
+     move(at+1);return false;
+    }
+   });
+  }
   function record(p){
    const v=A.v,s=A.s,f=Home.floorOf(s,p.floor);
    const known=p.site||'',verify=p.holdout??v.holdout;
@@ -821,7 +975,8 @@ const Dialogs=(()=>{
     sub('此表比较信号余量。相同发射功率下覆盖更远的频段，实际吞吐量仍取决于干扰、带宽、收发能力等因素。')),{wide:true});
   }
   function help(fieldOnly=false){
-   const study='<ol><li>在设备页核对主路由和节点位置，选定当前 Wi-Fi 频段。实测页再选手机实际连接的那一台。</li><li>到书桌、房门、转角和楼梯附近测量。记录接收信号的 dBm 数字，在图中点同一位置填写。避免使用信号格数或测速值。</li><li>至少分散记录四个训练地点，可另留两个未参与训练的地点验证。相距小于 25 cm 的位置可能合并为一个地点。</li><li>调整路由器前把读数放在一个批次。移机后换批次，在同一地点、同一高度各测至少两次，再选择参考和对比批次。</li></ol>'+
+   const study=note('想少点几步？打开「增强模拟」后点「跟着测信号」。系统会在本层选点，填手机看到的 dBm 即可。搬动路由器后先在图上更新位置，再用引导复测。')+
+    '<ol><li>在设备页核对主路由和节点位置，选定当前 Wi-Fi 频段。实测页再选手机实际连接的那一台。</li><li>到书桌、房门、转角和楼梯附近测量。记录接收信号的 dBm 数字，在图中点同一位置填写。避免使用信号格数或测速值。</li><li>至少分散记录四个训练地点，可另留两个未参与训练的地点验证。相距小于 25 cm 的位置可能合并为一个地点。</li><li>调整路由器前把读数放在一个批次。移机后换批次，在同一地点、同一高度各测至少两次，再选择参考和对比批次。</li></ol>'+
     note('真实读数与模拟读数不能混合。改动墙体、足迹、楼高等结构会让旧记录转入历史。移动设备时保留采集时的坐标和功率。');
    if(fieldOnly){show('实测与复测',stack(study+sub('校准按设备和频段分别验证。查看独立验证误差，判断修正是否能推广到新位置。')+btn('csvTemplate','export','下载 CSV 模板','outline')));return}
    show('路由器放哪儿？ · 使用指南',stack(
@@ -830,7 +985,7 @@ const Dialogs=(()=>{
     more('建模规则和限制','<p>使用三维直达路径，合计距离、频段、朝向、墙体、开口、穿越的楼板和家具损耗。分区用于统计，命名为走廊、过道或卫浴等还会影响摆放建议。楼梯在本层脚下的楼板开口，楼层叠图拉开了垂直间距便于查看。</p><p>当前模拟同一频段。有线节点假设回程充足，无线节点只考虑主路由直连的一跳。没有模拟干扰、拥塞、漫游与完整多径，墙体等参数是可改的假设。</p><p>选址采用候选点搜索与细网格复核。预计达标率不能替代现场勘测或真实网速测试。</p>')+
     more('怎样用手机实测',study)+
     more('绘图与键盘','<p>鼠标滚轮或双指缩放，空格拖动平移。点选对象后拖动，箭头键每次移动 5 cm，Shift 加箭头移动 50 cm。矩形右下角可调大小。画墙时按 Alt 暂停吸附。</p><p>Esc 退出当前工具，Enter 完成外框，R 旋转设施，Delete 删除选中项。Ctrl+Z 撤销，Ctrl+Y 重做，Ctrl+S 下载项目，0 显示全图。</p>')+
-    sub('1.0 · 离线单文件 · 项目格式 2 · 仅在本机计算')),{wide:true,before:btn('examples','grid','试用示例','outline')+btn('new','plus','新建户型','primary')});
+    sub('1.1 · 离线单文件 · 项目格式 2 · 仅在本机计算')),{wide:true,before:btn('examples','grid','试用示例','outline')+btn('new','plus','新建户型','primary')});
   }
   function saveChoice(onSave){
    const {s,v}=A,r=v.results,q=r.ranked[v.rindex],name=UI.optionName(r,v.rindex);
@@ -893,7 +1048,7 @@ const Dialogs=(()=>{
     (pos?more('中心参照的位置',sub(esc(pos))):'')+
     sub('中心方案沿用建议的楼层分配和放置限制，优先靠近各层面积重心。所有行均关闭实测修正以便比较，因此可能与已校准的结果页不同。')),{wide:true});
   }
-  return {wizard,audit,experiment,examples,blank,palette,addLevel,manageLevels,align,resize,tune,constraints,photo,pickSites,trace,facade,record,csv,privacy,scenarios,help,saveChoice,exportPanel,rename,show,close};
+  return {wizard,audit,experiment,examples,blank,palette,addLevel,manageLevels,align,resize,tune,constraints,photo,pickSites,trace,facade,guide,record,csv,privacy,scenarios,help,saveChoice,exportPanel,rename,show,close};
  }
  return {create};
 })();

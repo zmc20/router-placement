@@ -14,6 +14,38 @@ const RF=(()=>{
  };
  const EPS=1e-8,TAU=2*Math.PI,DEG=Math.PI/180;
  const localHeight=(p,f,defaultZ)=>clamp(p.z??defaultZ,.01,f.rise-.01);
+ // A traced doorway may already be empty space between two segments.
+ // Only pair free, nearly collinear ends. This augments the same-floor
+ // ray kernel without changing saved walls, reflections or placement rules.
+ function inferredOpenings(lines){
+  const ends=[],extra=[];
+  for(const w of lines){
+   if(w.outer||w.parts.length||w.len<.5||!w.base)continue;
+   for(const u of [0,1]){
+    const p=u?w.b:w.a,sign=u?1:-1;
+    if(lines.some(v=>v!==w&&R.project(p,v.a,v.b).d<.15))continue;
+    ends.push({w,u,p,x:sign*w.dx/w.len,y:sign*w.dy/w.len});
+   }
+  }
+  for(const [i,left] of ends.entries())for(let j=0;j<i;j++){
+   const right=ends[j];
+   if(left.used||right.used||left.w===right.w||left.w.mat!==right.w.mat||left.w.base!==right.w.base)continue;
+   const a=left.p,b=right.p,dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy);
+   if(len<.65||len>1.25||dx*left.x+dy*left.y<=0||dx*right.x+dy*right.y>=0)continue;
+   if(Math.abs(dx*left.y-dy*left.x)>.02||Math.abs(dx*right.y-dy*right.x)>.02)continue;
+   if(lines.some(w=>w!==left.w&&w!==right.w&&R.intersects(a,b,w.a,w.b)))continue;
+   // A zero-width part only locates the edge on the shadow side. A
+   // separate, lossless span covers the clear side, once per opening.
+   const tip={kind:'open',half:0,lo:0,hi:2.1,loss:0};
+   for(const q of [left,right]){
+    q.w.parts.push({...tip,t:q.u});q.w.door=true;q.w.inferred=true;q.used=true;
+   }
+   extra.push({a,b,dx,dy,len,mat:left.w.mat,i:left.w.i,door:true,span:true,inferred:true,
+    x0:Math.min(a.x,b.x),x1:Math.max(a.x,b.x),y0:Math.min(a.y,b.y),y1:Math.max(a.y,b.y),
+    base:left.w.base,parts:[{...tip,t:.5,half:.5}]});
+  }
+  return extra;
+ }
  function compile(s){
   const bi=bands.indexOf(s.band),levels=[],byId=new Map();
   if(bi<0)throw Error('请选择受支持的频段。');
@@ -25,6 +57,7 @@ const RF=(()=>{
    const lines=floor.walls.concat(boundary).map((w,i)=>{
     const dx=w.b.x-w.a.x,dy=w.b.y-w.a.y,len=Math.sqrt(dx*dx+dy*dy);
     return {a:w.a,b:w.b,dx,dy,len,i,mat:w.mat,outer:!!w.outer,
+     door:s.enhanced===true&&!w.outer&&w.gaps.some(g=>g.kind==='open'),
      x0:Math.min(w.a.x,w.b.x),x1:Math.max(w.a.x,w.b.x),
      y0:Math.min(w.a.y,w.b.y),y1:Math.max(w.a.y,w.b.y),
      base:R.wallLoss(w,s.band),parts:w.gaps.map(g=>({
@@ -40,14 +73,26 @@ const RF=(()=>{
     const p=floor.items[i];
     if(p.kind==='stairs'){stairs.push(p);continue}
     const loss=C.loss(p,s.band);
-    if(loss>0)items.push({name:p.name,kind:p.kind,i,x:p.x,y:p.y,X:p.x+p.w,Y:p.y+p.h,height:p.height,loss});
+    if(loss>0){
+     const item={name:p.name,kind:p.kind,i,x:p.x,y:p.y,X:p.x+p.w,Y:p.y+p.h,height:p.height,loss};
+     // A traced TV unit leaves space on both ends of the shelf. An AP
+     // on one end must not incur a loss through the screen on every ray.
+     if(s.enhanced===true&&p.kind==='tv'&&p.screenRatio!=null&&p.loss==null&&p.height>.6){
+      const horizontal=p.w>=p.h,length=horizontal?p.w:p.h,start=horizontal?p.x:p.y;
+      const edge=length*(1-p.screenRatio)/2;
+      item.screen={horizontal,lo:start+edge,hi:start+length-edge,top:.6};
+     }
+     items.push(item);
+    }
    }
    const slab=slabTypes[floor.slab]||slabTypes.concrete;
+   const spans=s.enhanced===true&&(floor.bg||floor.hasImage)?inferredOpenings(lines):[];
+   const indoor=convex&&!floor.exterior?.length?lines.slice(0,floor.walls.length):lines;
    const level={id,outline,ox,oy,rise,index:levels.length,base,top:base+rise,lines,
-    indoor:convex&&!floor.exterior?.length?floor.walls.length:lines.length,items,stairs,
+    local:indoor.concat(spans),indoor:indoor.length,inferred:spans.length,items,stairs,
     slabLoss:floor.slabLoss??slab.loss[bi],slabName:slab.name};
    levels.push(level);byId.set(id,level);base+=rise;
-   maxWalls=Math.max(maxWalls,lines.length);
+   maxWalls=Math.max(maxWalls,lines.length,level.local.length);
   }
   const lambda=299792458/(FREQ[bi]*1e9);
   return {byId,levels,band:s.band,rx:s.rx,n:s.exponent,lambda,oneMeter:20*Math.log10(4*Math.PI/lambda),
@@ -82,6 +127,29 @@ const RF=(()=>{
   }
   return null;
  }
+ // Local single-edge approximation for a marked open doorway. Use the
+ // shortest route through the nearer vertical jamb and the signed path
+ // excess (ITU-R P.526 knife-edge J). Limit the model to the vicinity of
+ // the opening. All other obstacles are still counted on the direct ray.
+ function doorLoss(w,u,x,y,z,dx,dy,dz,lambda,base){
+  let offset=Infinity;
+  for(const q of w.parts){
+   if(q.kind!=='open')continue;
+   const o=(q.t+(u<q.t?-q.half:q.half)-u)*w.len;
+   if(Math.abs(o)<Math.abs(offset))offset=o;
+  }
+  const distance=Math.abs(offset);
+  if(distance>=1.5||!w.base)return base;
+  const ex=w.a.x+(u+offset/w.len)*w.dx-x,ey=w.a.y+(u+offset/w.len)*w.dy-y;
+  const a=Math.sqrt(ex*ex+ey*ey),b=Math.sqrt((dx-ex)**2+(dy-ey)**2);
+  if(z+dz*a/(a+b)>2.1)return base;
+  const excess=Math.sqrt((a+b)**2+dz*dz)-Math.sqrt(dx*dx+dy*dy+dz*dz);
+  const v=(base===0?-1:1)*Math.sqrt(4*Math.max(0,excess)/lambda);
+  const edge=v<=-.78?0:Math.max(0,6.9+20*Math.LOG10E*Math.asinh(v-.1));
+  // A lossy but permeable wall caps the added loss. Fade back to the
+  // direct estimate beyond 0.5 m, including near-grazing incidences.
+  return base+(Math.min(w.base,edge)-base)*Math.min(1,1.5-distance);
+ }
  function gainPenalty(a,dx,dy){
   if(!a.beam||a.beam===360||dx*dx+dy*dy<1e-8)return 0;
   const d=Math.atan2(dy,dx)-(a.angle||0)*DEG;
@@ -108,6 +176,21 @@ const RF=(()=>{
    else if(dz>0)hi=Math.min(hi,(q.height-z)/dz);
    else lo=Math.max(lo,(q.height-z)/dz);
    if(hi<=lo+EPS)continue;
+   if(q.screen&&z+lo*dz>=q.screen.top-EPS){
+    // Union of the low cabinet and the central screen. Count a facility
+    // at most once even if the path passes through both parts.
+    const t=q.screen,b=t.horizontal?x:y,d=t.horizontal?dx:dy;
+    const cabinet=dz< -EPS?Math.max(lo,(t.top-z)/dz):Infinity;
+    let screen=Infinity;
+    if(Math.abs(d)<EPS){
+     if(b>t.lo+EPS&&b<t.hi-EPS)screen=lo;
+    }else{
+     const t0=(t.lo-b)/d,t1=(t.hi-b)/d,enter=Math.max(lo,Math.min(t0,t1));
+     if(Math.min(hi,Math.max(t0,t1))>enter+EPS)screen=enter;
+    }
+    lo=Math.min(cabinet,screen);
+    if(hi<=lo+EPS)continue;
+   }
    sum+=q.loss;
    if(hits)hits.push({floor:f.id,x:x+lo*dx,y:y+lo*dy,z:z+lo*dz,t:lo,
     kind:'item',name:q.name,loss:q.loss,item:q.i});
@@ -117,14 +200,14 @@ const RF=(()=>{
  // A ray crossing two segments at exactly the same joint incurs the larger
  // attenuation once. Tangential contacts with concave exterior corners are ignored.
  function walls(world,f,x,y,z,dx,dy,dz,start,end,same,hits){
-  const n=same?f.indoor:f.lines.length;
+  const lines=same?f.local:f.lines,n=lines.length;
   if(!n||dx*dx+dy*dy<1e-18)return 0;
   const left=x+dx*(dx>=0?start:end)-EPS,right=x+dx*(dx>=0?end:start)+EPS;
   const top=y+dy*(dy>=0?start:end)-EPS,bottom=y+dy*(dy>=0?end:start)+EPS;
   const tArray=world.seenT,lossArray=world.seenLoss,k=hits?hits.length:0;
   let seen=0,sum=0;
   for(let i=0;i<n;i++){
-   const w=f.lines[i];
+   const w=lines[i];
    if(w.x0>right||w.x1<left||w.y0>bottom||w.y1<top)continue;
    const det=dx*w.dy-dy*w.dx;
    if(Math.abs(det)<1e-10)continue;
@@ -137,7 +220,11 @@ const RF=(()=>{
     if(inside(f.outline,pt(x+dx*(t-dt),y+dy*(t-dt)))===inside(f.outline,pt(x+dx*(t+dt),y+dy*(t+dt))))continue;
    }
    const gap=w.parts.length?openingAt(w,u,z+t*dz):null;
-   const loss=gap?gap.loss:w.base;
+   if(w.span&&!gap)continue;
+   const straight=gap?gap.loss:w.base;
+   const loss=same&&w.door&&(!gap||gap.kind==='open')&&z+t*dz<=2.1?
+    doorLoss(w,u,x,y,z,dx,dy,dz,world.lambda,straight):straight;
+   if(w.span&&!loss)continue;
    let j=0;
    while(j<seen&&Math.abs(t-tArray[j])>1e-7)j++;
    if(j<seen){
@@ -147,7 +234,8 @@ const RF=(()=>{
    lossArray[j]=loss;sum+=loss;
    if(hits)hits[k+j]={floor:f.id,x:x+t*dx,y:y+t*dy,z:z+t*dz,t,loss,wall:w.i,
      kind:gap?gap.kind:w.outer?'exterior':'wall',
-     name:(w.outer?'外墙 · ':'')+(gap?openings[gap.kind]:materials[w.mat].name)};
+     ...(loss!==straight?{diffraction:true,straight,inferred:!!w.inferred}:{}),
+     name:loss!==straight&&w.inferred?'墙端缺口 · 绕射估算':(w.outer?'外墙 · ':'')+(gap?openings[gap.kind]:materials[w.mat].name)+(loss!==straight?' · 门边绕射':'')};
   }
   return sum;
  }
@@ -197,7 +285,7 @@ const RF=(()=>{
   if(hits)hits.sort((a,b)=>a.t-b.t);
   const wall=wl+sl+it,raw=a.power-path-wall-aim;
   if(details)return {d,l,wall,aim,path,raw,slab:sl,items:it,walls:wl};
-  return beta?raw+M.correction({d,l,wall,raw},beta):raw;
+  return beta?raw+M.correction({d,l,wall,walls:wl,slab:sl,items:it,raw},beta):raw;
  }
  const direct=(world,tx,p,hits=null)=>budget(world,tx,p,true,hits,null);
  function setup(s){

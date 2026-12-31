@@ -117,7 +117,8 @@ const Home=(()=>{
  function validate(obj,options={}){
   if(!obj||typeof obj!=='object'||obj.version!==2)fail('请选择本工具导出的户型项目文件。');
   const s={version:2,name:safe(obj.name,'项目名称',48),band:pick(obj.band,R.bands,'工作频段'),threshold:num(obj.threshold,-90,-40,'达标门槛'),
-    exponent:num(obj.exponent,1.5,4,'距离系数'),learn:flag(obj.learn,true),rx:num(obj.rx??1.1,.1,7.95,'接收高度'),revision:rev(obj.revision??1)};
+    exponent:num(obj.exponent,1.5,4,'距离系数'),learn:flag(obj.learn,true),...(flag(obj.enhanced)?{enhanced:true}:{}),
+    rx:num(obj.rx??1.1,.1,7.95,'接收高度'),revision:rev(obj.revision??1)};
   if(s.revision===0)fail('当前户型修订号必须从 1 开始。');
   let chars=0;
   s.floors=list(obj.floors,limits.floors,'楼层').map((q,i)=>{
